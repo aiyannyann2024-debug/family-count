@@ -3,32 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>雲端共同記帳本｜24碼加密金鑰・跨平台即時同步</title>
+  <title>家庭雲端共同記帳本</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <!-- Google Fonts: Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
-    body {
-      font-family: 'Inter', 'Noto Sans TC', sans-serif;
-      background: linear-gradient(135deg, #FCECC8 0%, #F5DCDC 35%, #E5EEF7 70%, #ECE7F7 100%);
-      background-attachment: fixed;
-      color: #1F2937;
+    :root {
+      --bg-warm: #FAF8F5;
+      --text-main: #2D3436;
+      --income-green: #4E7F68;
+      --expense-red: #B85252;
+      --cream-yellow: #FCECC8;
+    }
+    html, body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-warm);
+      color: var(--text-main);
+      font-size: 16px;
       -webkit-tap-highlight-color: transparent;
-      padding-bottom: calc(3rem + env(safe-area-inset-bottom));
+      padding-bottom: calc(4rem + env(safe-area-inset-bottom));
     }
-    .glass-card {
-      background: rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.95);
-      box-shadow: 0 8px 24px rgba(31, 41, 55, 0.06);
-    }
-    /* iOS Safari 頂部安全區域適配 */
+    /* iOS Safari 頂部安全區域 */
     header.sticky-safe {
       padding-top: calc(0.75rem + env(safe-area-inset-top));
     }
@@ -41,119 +41,135 @@
     input[type=number] {
       -moz-appearance: textfield;
     }
+    /* 橫向捲動資料夾列隱藏捲軸但保留滑動 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .soft-card {
+      background: #FFFFFF;
+      border: 1px solid #EAE4DB;
+      box-shadow: 0 4px 16px rgba(45, 52, 54, 0.05);
+    }
+    .btn-press:active {
+      transform: scale(0.97);
+    }
   </style>
 </head>
-<body class="min-h-screen">
+<body class="min-h-screen antialiased">
 
-  <!-- 頂部導覽與安全帳本分享列 -->
-  <header class="sticky top-0 z-30 glass-card border-b border-white/80 px-4 pb-3 sticky-safe">
-    <div class="max-w-2xl mx-auto flex flex-col gap-2.5">
+  <!-- ===================================================================== -->
+  <!-- 頂部導覽列：標題、同步狀態、複製共用連結、雲端設定 -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E5DDD0] px-4 pb-3 sticky-safe">
+    <div class="max-w-2xl mx-auto space-y-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#FCECC8] via-[#F5DCDC] to-[#ECE7F7] flex items-center justify-center shadow-sm text-gray-800 text-lg font-bold shrink-0 border border-white">
-            🔐
+          <div class="w-11 h-11 rounded-2xl bg-[#FCECC8] border border-[#EBD5A7] flex items-center justify-center text-2xl shrink-0">
+            📒
           </div>
           <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <h1 class="text-base sm:text-lg font-bold tracking-tight text-gray-900 truncate">雲端共同記帳本</h1>
-              <span id="syncStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                連線中
+            <h1 class="text-xl font-black text-[#2D3436] tracking-tight truncate">家庭共同記帳本</h1>
+            <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+              <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-sm font-bold bg-[#FCECC8] text-[#6B511B]">
+                <span class="w-2 h-2 rounded-full bg-amber-600"></span>
+                本機離線模式
               </span>
-              <span id="keyStrengthBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900" title="使用加密級亂數產生 24 碼高熵金鑰">
-                <i class="fa-solid fa-shield-halved text-emerald-700 text-[10px]"></i>
-                <span id="keyLengthText">24碼加密金鑰</span>
-              </span>
-            </div>
-            <div class="flex items-center gap-1.5 mt-0.5 text-xs text-gray-600">
-              <span>金鑰：</span>
-              <code id="currentBookCode" class="font-mono font-bold text-indigo-950 bg-indigo-50/90 px-1.5 py-0.5 rounded text-[11px] truncate max-w-[165px] sm:max-w-[240px]">---</code>
             </div>
           </div>
         </div>
 
-        <!-- 雲端設定按鈕 (小圖示按鈕) -->
-        <button id="headerCloudSetupBtn" type="button" title="雲端同步與安全規則設定" class="w-9 h-9 rounded-xl bg-white/90 hover:bg-indigo-50 text-indigo-900 border border-gray-200/80 flex items-center justify-center shrink-0 shadow-2xs active:scale-95 transition">
-          <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
+        <button id="openCloudSettingsBtn" type="button" class="btn-press inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white border-2 border-[#D8CFC2] text-[#2D3436] text-base font-bold shadow-xs shrink-0 hover:bg-[#F3EFE9]">
+          <i class="fa-solid fa-cloud-arrow-up text-[#4E7F68]"></i>
+          <span>雲端設定</span>
         </button>
       </div>
 
-      <!-- 操作按鈕列：複製共用連結 & 建立新加密帳本 / 切換 -->
+      <!-- 分享連結按鈕 -->
       <div class="flex items-center gap-2">
-        <button id="copyLinkBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-gray-900 bg-gradient-to-r from-[#FCECC8] to-[#F5DCDC] hover:opacity-95 active:scale-95 transition shadow-xs border border-white">
-          <i class="fa-solid fa-share-nodes text-rose-700"></i>
-          <span>複製共用連結</span>
-        </button>
-        <button id="quickNewSecureBookBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-950 bg-emerald-100/90 hover:bg-emerald-200/80 active:scale-95 transition shadow-xs border border-white">
-          <i class="fa-solid fa-key text-emerald-700"></i>
-          <span>建立新加密帳本</span>
-        </button>
-        <button id="switchBookBtn" type="button" title="切換或輸入既有帳本金鑰" class="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-gray-800 bg-[#E5EEF7] hover:bg-blue-200/70 active:scale-95 transition shadow-xs border border-white">
-          <i class="fa-solid fa-folder-open text-blue-800"></i>
-          <span class="hidden sm:inline">切換帳本</span>
+        <button id="copyShareLinkBtn" type="button" class="btn-press flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#FCECC8] hover:bg-[#F7E0AC] text-[#2D3436] text-base font-bold border border-[#E6CE98] shadow-xs">
+          <i class="fa-solid fa-share-nodes text-[#8A5A19]"></i>
+          <span>複製共用連結（傳到 LINE）</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- 主要內容容器 -->
-  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-5">
 
-    <!-- 安全警示橫幅：若網址金鑰小於 20 碼時警告 -->
-    <div id="weakKeyWarning" class="hidden glass-card rounded-2xl p-3.5 border-l-4 border-rose-500 bg-rose-50/90">
-      <div class="flex items-center justify-between gap-3">
-        <div class="text-xs text-rose-950">
-          <p class="font-bold flex items-center gap-1.5">
-            <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
-            帳本金鑰長度不足 20 碼（不符合安全規則）
-          </p>
-          <p class="mt-0.5 text-rose-800">為防止帳本被猜測或遭 Firebase 安全規則拒絕寫入，請立即產生 24 碼高強度金鑰。</p>
-        </div>
-        <button id="fixWeakKeyBtn" type="button" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 active:scale-95 transition">
-          升級為24碼
-        </button>
+    <!-- 尚未設定雲端時的友善提示 -->
+    <div id="offlineBanner" class="hidden rounded-2xl p-4 bg-[#FFF8E7] border-2 border-[#EDD59C] text-[#4A3B1C] space-y-1.5">
+      <div class="font-bold text-base flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-amber-600 text-lg"></i>
+        <span>目前為「本機離線模式」</span>
       </div>
+      <p class="text-base leading-relaxed">
+        資料暫存在這支手機裡，您可以直接記帳測試。若要讓全家人即時同步，請點右上角「<strong>雲端設定</strong>」填入 Firebase 連線資訊。
+      </p>
     </div>
 
-    <!-- 雲端設定提示橫幅 (若尚未設定 Firebase 時顯示) -->
-    <div id="localModeNotice" class="hidden glass-card rounded-2xl p-4 border-l-4 border-amber-500">
-      <div class="flex items-start justify-between gap-3">
-        <div class="text-sm text-gray-800">
-          <p class="font-bold text-amber-950 flex items-center gap-1.5 text-xs sm:text-sm">
-            <i class="fa-solid fa-circle-info text-amber-600"></i>
-            目前為「本機離線模式」（資料僅存於此手機瀏覽器）
-          </p>
-          <p class="text-xs text-gray-600 mt-1 leading-relaxed">
-            您已擁有專屬 <strong>24 碼加密帳本金鑰</strong>。若要讓 iOS 與 Android 手機透過連結<strong>即時雙向同步</strong>，請點右側按鈕設定免費的 Firebase 資料庫與安全規則。
-          </p>
+    <!-- ================================================================= -->
+    <!-- 1. 多記帳本（資料夾）管理區 -->
+    <!-- ================================================================= -->
+    <section class="soft-card rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📁</span>
+          <h2 class="text-lg font-black text-[#2D3436]">選擇記帳本</h2>
         </div>
-        <button id="openFirebaseSetupBtn" type="button" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 active:scale-95 transition shadow-xs">
-          啟用雲端同步
+        <button id="openAddBookModalBtn" type="button" class="btn-press inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#4E7F68] hover:bg-[#3F6955] text-white text-base font-bold shadow-xs">
+          <i class="fa-solid fa-plus"></i>
+          <span>新增記帳本</span>
         </button>
       </div>
-    </div>
 
-    <!-- 1. 收支總覽統計卡片 -->
-    <section class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+      <!-- 橫向卡片式帳本切換列 -->
+      <div id="booksTabContainer" class="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1 pt-0.5">
+        <!-- 由 JS 動態產生 -->
+      </div>
+
+      <!-- 目前選取帳本的操作列（改名 / 刪除） -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#EFEAE2]">
+        <div class="text-base text-[#5A6266]">
+          目前帳本：<strong id="currentBookNameDisplay" class="text-[#2D3436] font-black">家庭日常帳本</strong>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="renameCurrentBookBtn" type="button" class="btn-press inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#EEF2F0] hover:bg-[#E0E7E3] text-[#2D3436] text-base font-bold border border-[#D4DFD9]">
+            <i class="fa-solid fa-pen"></i>
+            <span>改名</span>
+          </button>
+          <button id="deleteCurrentBookBtn" type="button" class="btn-press inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#FAEEEE] hover:bg-[#F3DFDF] text-[#B85252] text-base font-bold border border-[#E8CDCD]">
+            <i class="fa-solid fa-trash-can"></i>
+            <span>刪除</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 2. 三格統計大字卡：總收入、總支出、目前結餘 -->
+    <!-- ================================================================= -->
+    <section class="soft-card rounded-3xl p-4 sm:p-5 space-y-3.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-6 rounded-full bg-indigo-400"></span>
-          <h2 class="text-base font-bold text-gray-900">收支總覽</h2>
+          <span class="text-xl">📊</span>
+          <h2 class="text-lg font-black text-[#2D3436]">收支統計</h2>
         </div>
 
-        <div class="flex items-center gap-2">
-          <!-- 月份篩選器 -->
+        <div class="flex items-center gap-2 flex-wrap">
           <div class="relative">
-            <select id="monthFilter" aria-label="篩選月份" class="appearance-none bg-[#ECE7F7] text-gray-900 text-xs font-bold pl-3 pr-7 py-2 rounded-xl border border-white focus:outline-none focus:ring-2 focus:ring-indigo-300 cursor-pointer">
-              <option value="ALL">📅 全部月份</option>
+            <select id="monthFilter" aria-label="篩選月份" class="appearance-none bg-[#F3EFE9] text-[#2D3436] text-base font-bold pl-3.5 pr-9 py-2 rounded-2xl border border-[#DDD5C9] focus:outline-none focus:ring-2 focus:ring-[#4E7F68]">
+              <option value="ALL">全部月份</option>
             </select>
-            <i class="fa-solid fa-chevron-down text-[10px] text-gray-600 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <i class="fa-solid fa-chevron-down text-sm text-[#5A6266] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           </div>
 
-          <!-- 匯出 CSV 按鈕 -->
-          <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-gray-800 bg-white hover:bg-gray-50 active:scale-95 transition border border-gray-200 shadow-2xs">
-            <i class="fa-solid fa-file-csv text-emerald-600 text-sm"></i>
-            <span>匯出 CSV 報表</span>
+          <button id="exportCsvBtn" type="button" class="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white hover:bg-[#F3EFE9] text-[#2D3436] text-base font-bold border-2 border-[#4E7F68] shadow-xs">
+            <i class="fa-solid fa-file-excel text-[#4E7F68] text-lg"></i>
+            <span>匯出報表</span>
           </button>
         </div>
       </div>
@@ -161,314 +177,337 @@
       <!-- 三大數據指標 -->
       <div class="grid grid-cols-3 gap-2 sm:gap-3">
         <!-- 總收入 -->
-        <div class="rounded-2xl p-3 sm:p-4 bg-[#E5EEF7]/90 border border-white">
-          <div class="text-xs font-semibold text-blue-900/80 flex items-center gap-1">
-            <i class="fa-solid fa-arrow-trend-up text-blue-700"></i> 總收入
-          </div>
-          <div id="totalIncomeDisplay" class="text-base sm:text-xl font-bold text-blue-950 mt-1 truncate font-mono">
+        <div class="rounded-2xl p-3 sm:p-4 bg-[#EEF5F1] border border-[#D4E4DC] text-center sm:text-left">
+          <div class="text-base font-bold text-[#3C6954]">總收入</div>
+          <div id="totalIncomeDisplay" class="text-xl sm:text-2xl font-black text-[#2E5442] mt-1 break-all">
             $0
           </div>
         </div>
 
         <!-- 總支出 -->
-        <div class="rounded-2xl p-3 sm:p-4 bg-[#F5DCDC]/90 border border-white">
-          <div class="text-xs font-semibold text-rose-900/80 flex items-center gap-1">
-            <i class="fa-solid fa-arrow-trend-down text-rose-700"></i> 總支出
-          </div>
-          <div id="totalExpenseDisplay" class="text-base sm:text-xl font-bold text-rose-950 mt-1 truncate font-mono">
+        <div class="rounded-2xl p-3 sm:p-4 bg-[#FAF0F0] border border-[#EBD5D5] text-center sm:text-left">
+          <div class="text-base font-bold text-[#9C4242]">總支出</div>
+          <div id="totalExpenseDisplay" class="text-xl sm:text-2xl font-black text-[#823333] mt-1 break-all">
             $0
           </div>
         </div>
 
         <!-- 目前結餘 -->
-        <div class="rounded-2xl p-3 sm:p-4 bg-[#FCECC8]/95 border border-white">
-          <div class="text-xs font-semibold text-amber-950/80 flex items-center gap-1">
-            <i class="fa-solid fa-wallet text-amber-700"></i> 結餘
-          </div>
-          <div id="balanceDisplay" class="text-base sm:text-xl font-bold text-gray-900 mt-1 truncate font-mono">
+        <div class="rounded-2xl p-3 sm:p-4 bg-[#FFF6E0] border border-[#EEDAB0] text-center sm:text-left">
+          <div class="text-base font-bold text-[#7A5B18]">目前結餘</div>
+          <div id="balanceDisplay" class="text-xl sm:text-2xl font-black text-[#2D3436] mt-1 break-all">
             $0
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. 快速記一筆輸入區 -->
-    <section class="glass-card rounded-3xl p-4 sm:p-5">
-      <div class="flex items-center justify-between mb-3.5">
+    <!-- ================================================================= -->
+    <!-- 3. 新增記帳輸入區（大字體、大按鈕、8大分類嚴格順序） -->
+    <!-- ================================================================= -->
+    <section class="soft-card rounded-3xl p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-6 rounded-full bg-rose-400"></span>
-          <h2 class="text-base font-bold text-gray-900">快速記一筆</h2>
+          <span class="text-xl">✍️</span>
+          <h2 class="text-lg font-black text-[#2D3436]">記一筆帳</h2>
         </div>
 
-        <!-- 類型切換：支出 / 收入 -->
-        <div class="inline-flex p-1 rounded-2xl bg-gray-100/90 border border-gray-200/70">
-          <button type="button" id="typeExpenseBtn" class="px-4 py-1.5 rounded-xl text-sm font-bold transition bg-[#F5DCDC] text-rose-950 shadow-2xs">
+        <!-- 支出 / 收入 切換大按鈕 -->
+        <div class="inline-flex p-1 rounded-2xl bg-[#EFEAE2] border border-[#E0D8CC]">
+          <button type="button" id="typeExpenseBtn" class="px-5 py-2 rounded-xl text-base font-black transition bg-[#B85252] text-white shadow-xs">
             支出
           </button>
-          <button type="button" id="typeIncomeBtn" class="px-4 py-1.5 rounded-xl text-sm font-bold transition text-gray-600 hover:text-gray-900">
+          <button type="button" id="typeIncomeBtn" class="px-5 py-2 rounded-xl text-base font-bold transition text-[#5A6266]">
             收入
           </button>
         </div>
       </div>
 
-      <form id="recordForm" class="space-y-3.5">
+      <form id="recordForm" class="space-y-4">
         <input type="hidden" id="recordType" value="expense" />
 
-        <!-- 金額與日期並排 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- 金額與日期 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label for="amountInput" class="block text-xs font-bold text-gray-700 mb-1">金額 (TWD) *</label>
+            <label for="amountInput" class="block text-base font-bold text-[#2D3436] mb-1.5">金額（元）</label>
             <div class="relative">
-              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 font-bold">$</span>
-              <input id="amountInput" type="number" inputmode="decimal" step="any" min="0" required placeholder="0"
-                class="w-full pl-8 pr-4 py-3 rounded-2xl bg-white border border-gray-200 text-lg font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-rose-300" />
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[#5A6266] text-xl font-black">$</span>
+              <input id="amountInput" type="number" inputmode="decimal" step="any" min="0" required placeholder="請輸入金額"
+                class="w-full pl-10 pr-4 py-3.5 rounded-2xl bg-[#FAF8F5] border-2 border-[#D8CFC2] text-2xl font-black text-[#2D3436] focus:outline-none focus:border-[#4E7F68] focus:bg-white" />
             </div>
           </div>
 
           <div>
-            <label for="dateInput" class="block text-xs font-bold text-gray-700 mb-1">日期 *</label>
+            <label for="dateInput" class="block text-base font-bold text-[#2D3436] mb-1.5">日期</label>
             <input id="dateInput" type="date" required
-              class="w-full px-3.5 py-3 rounded-2xl bg-white border border-gray-200 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-rose-300" />
+              class="w-full px-4 py-3.5 rounded-2xl bg-[#FAF8F5] border-2 border-[#D8CFC2] text-lg font-bold text-[#2D3436] focus:outline-none focus:border-[#4E7F68] focus:bg-white" />
           </div>
         </div>
 
-        <!-- 8 大分類選擇 -->
+        <!-- 8 種附圖示分類（嚴格順序：家用匯款、餐點飲食、日常採買、交通費用、醫療保健、電信水電、政府津貼、其他收支） -->
         <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1.5">選擇分類</label>
-          <div id="categoryGrid" class="grid grid-cols-4 gap-2">
+          <label class="block text-base font-bold text-[#2D3436] mb-2">請點選分類</label>
+          <div id="categoryGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <!-- 由 JS 動態產生 -->
           </div>
-          <input type="hidden" id="selectedCategory" value="餐飲美食" />
+          <input type="hidden" id="selectedCategory" value="家用匯款" />
         </div>
 
-        <!-- 記帳人 & 備註 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="payerInput" class="block text-xs font-bold text-gray-700 mb-1">記帳人 *</label>
-            <input id="payerInput" type="text" required maxlength="15" placeholder="例如：爸爸、媽媽、小美"
-              class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-gray-200 text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-300" />
-            <!-- 快速點選成員標籤 -->
-            <div id="quickMembersList" class="flex flex-wrap gap-1.5 mt-2">
-              <!-- 由 JS 動態產生 -->
-            </div>
+        <!-- 記帳人（預設：老媽、老爸、沁綸、燕燕、小黑） -->
+        <div>
+          <label for="payerInput" class="block text-base font-bold text-[#2D3436] mb-2">記帳人（誰記的？）</label>
+          <div id="quickMembersList" class="flex flex-wrap gap-2 mb-2.5">
+            <!-- 由 JS 動態產生 -->
           </div>
-
-          <div>
-            <label for="noteInput" class="block text-xs font-bold text-gray-700 mb-1">備註說明（選填）</label>
-            <input id="noteInput" type="text" maxlength="50" placeholder="例如：全聯買菜、高鐵票..."
-              class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-gray-200 text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-300" />
-            <p class="text-[11px] text-gray-500 mt-1.5 flex items-center gap-1">
-              <i class="fa-solid fa-lock text-gray-400"></i>
-              <span>資安提醒：請勿輸入身分證、卡號或密碼等機敏個資</span>
-            </p>
-          </div>
+          <input id="payerInput" type="text" required maxlength="15" placeholder="點上方名字，或自行輸入名字"
+            class="w-full px-4 py-3 rounded-2xl bg-[#FAF8F5] border-2 border-[#D8CFC2] text-lg font-bold text-[#2D3436] focus:outline-none focus:border-[#4E7F68] focus:bg-white" />
         </div>
 
-        <!-- 送出按鈕 -->
-        <button type="submit" id="submitRecordBtn" class="w-full py-3.5 rounded-2xl text-base font-bold text-gray-900 bg-gradient-to-r from-[#FCECC8] via-[#F5DCDC] to-[#ECE7F7] hover:opacity-95 active:scale-[0.99] transition shadow-md border border-white flex items-center justify-center gap-2">
-          <i class="fa-solid fa-plus-circle text-rose-700"></i>
-          <span>新增至共享帳本</span>
+        <!-- 備註 -->
+        <div>
+          <label for="noteInput" class="block text-base font-bold text-[#2D3436] mb-1.5">備註說明（選填）</label>
+          <input id="noteInput" type="text" maxlength="80" placeholder="例如：市場買菜、掛號費、九月電費..."
+            class="w-full px-4 py-3 rounded-2xl bg-[#FAF8F5] border-2 border-[#D8CFC2] text-base font-medium text-[#2D3436] focus:outline-none focus:border-[#4E7F68] focus:bg-white" />
+        </div>
+
+        <!-- 確認新增大按鈕 -->
+        <button type="submit" id="submitRecordBtn" class="btn-press w-full py-4 rounded-2xl text-xl font-black text-white bg-[#B85252] hover:bg-[#A14444] shadow-md flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-circle-plus text-2xl"></i>
+          <span>儲存這筆支出</span>
         </button>
       </form>
     </section>
 
-    <!-- 3. 篩選列與收支明細列表 -->
-    <section class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
-      <div class="flex items-center justify-between">
+    <!-- ================================================================= -->
+    <!-- 4. 收支明細列表（含「已修改（點我看紀錄）」） -->
+    <!-- ================================================================= -->
+    <section class="soft-card rounded-3xl p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-6 rounded-full bg-amber-400"></span>
-          <h2 class="text-base font-bold text-gray-900">共享收支明細</h2>
-          <span id="recordCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#ECE7F7] text-indigo-950">0 筆</span>
+          <span class="text-xl">📋</span>
+          <h2 class="text-lg font-black text-[#2D3436]">收支明細</h2>
+          <span id="recordCountBadge" class="text-base font-bold px-3 py-0.5 rounded-full bg-[#EFEAE2] text-[#2D3436]">0 筆</span>
         </div>
       </div>
 
-      <!-- 篩選列：分類篩選 + 關鍵字搜尋 -->
-      <div class="grid grid-cols-2 gap-2">
+      <!-- 篩選列 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div class="relative">
-          <select id="categoryFilter" aria-label="依分類篩選" class="w-full appearance-none bg-white/95 text-gray-800 text-xs font-semibold pl-3 pr-7 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-300">
-            <option value="ALL">🏷️ 全部八大分類</option>
+          <select id="categoryFilter" aria-label="篩選分類" class="w-full appearance-none bg-[#FAF8F5] text-[#2D3436] text-base font-bold pl-4 pr-9 py-2.5 rounded-2xl border border-[#D8CFC2] focus:outline-none focus:border-[#4E7F68]">
+            <option value="ALL">全部八種分類</option>
           </select>
-          <i class="fa-solid fa-chevron-down text-[10px] text-gray-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <i class="fa-solid fa-chevron-down text-sm text-[#5A6266] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
         </div>
 
         <div class="relative">
-          <i class="fa-solid fa-magnifying-glass text-xs text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input id="searchInput" type="text" placeholder="搜尋記帳人或備註"
-            class="w-full pl-8 pr-3 py-2 rounded-xl bg-white/95 border border-gray-200 text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-300" />
+          <i class="fa-solid fa-magnifying-glass text-base text-[#7A8286] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="searchInput" type="text" placeholder="搜尋名字或備註"
+            class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#FAF8F5] border border-[#D8CFC2] text-base text-[#2D3436] focus:outline-none focus:border-[#4E7F68]" />
         </div>
       </div>
 
-      <!-- 明細清單容器 -->
-      <div id="recordsList" class="space-y-2.5">
-        <!-- 由 JS 動態渲染 -->
+      <!-- 明細卡片清單 -->
+      <div id="recordsList" class="space-y-3">
+        <!-- 由 JS 動態產生 -->
       </div>
     </section>
   </main>
 
-  <!-- 編輯紀錄彈跳視窗 (Modal) -->
-  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/45 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-gray-100 space-y-4">
+  <!-- ===================================================================== -->
+  <!-- 彈跳視窗 1：新增 / 改名記帳本 -->
+  <!-- ===================================================================== -->
+  <div id="bookNameModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-        <h3 class="text-lg font-bold text-gray-900">編輯收支紀錄</h3>
-        <button type="button" id="closeEditModalBtn" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 flex items-center justify-center">
+        <h3 id="bookNameModalTitle" class="text-xl font-black text-[#2D3436]">新增記帳本</h3>
+        <button type="button" onclick="hideModal(els.bookNameModal)" class="w-10 h-10 rounded-full bg-gray-100 text-gray-700 flex items-center justify-center text-lg">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <form id="editForm" class="space-y-3.5">
-        <input type="hidden" id="editRecordId" />
-
-        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-gray-100">
-          <button type="button" id="editTypeExpenseBtn" class="py-1.5 rounded-lg text-sm font-bold transition">支出</button>
-          <button type="button" id="editTypeIncomeBtn" class="py-1.5 rounded-lg text-sm font-bold transition">收入</button>
-        </div>
-        <input type="hidden" id="editRecordType" />
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">金額 *</label>
-            <input id="editAmountInput" type="number" inputmode="decimal" step="any" min="0" required
-              class="w-full px-3 py-2.5 rounded-xl border border-gray-200 font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-300" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">日期 *</label>
-            <input id="editDateInput" type="date" required
-              class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-300" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">分類</label>
-            <select id="editCategorySelect" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300">
-              <!-- 由 JS 填入 -->
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">記帳人 *</label>
-            <input id="editPayerInput" type="text" required maxlength="15"
-              class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-300" />
-          </div>
-        </div>
-
+      <form id="bookNameForm" class="space-y-4">
+        <input type="hidden" id="bookModalMode" value="create" />
         <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1">備註說明</label>
-          <input id="editNoteInput" type="text" maxlength="50"
-            class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-300" />
+          <label for="bookNameInput" class="block text-base font-bold text-[#2D3436] mb-1.5">記帳本名稱（資料夾名稱）</label>
+          <input id="bookNameInput" type="text" required maxlength="25" placeholder="例如：家庭買菜、日本旅遊、媽媽醫療"
+            class="w-full px-4 py-3.5 rounded-2xl bg-[#FAF8F5] border-2 border-[#D8CFC2] text-lg font-bold text-[#2D3436] focus:outline-none focus:border-[#4E7F68]" />
         </div>
-
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" id="cancelEditBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200">
+        <div class="flex gap-2.5 pt-1">
+          <button type="button" onclick="hideModal(els.bookNameModal)" class="flex-1 py-3 rounded-2xl text-base font-bold text-gray-700 bg-gray-100 hover:bg-gray-200">
             取消
           </button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-gray-900 bg-gradient-to-r from-[#FCECC8] to-[#F5DCDC] hover:opacity-90 shadow-xs">
-            儲存變更
+          <button type="submit" id="bookNameSubmitBtn" class="flex-1 py-3 rounded-2xl text-base font-bold text-white bg-[#4E7F68] hover:bg-[#3F6955]">
+            確定建立
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- 切換 / 建立新加密帳本 Modal -->
-  <div id="bookModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/45 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-gray-100 space-y-4">
-      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-        <h3 class="text-lg font-bold text-gray-900">帳本金鑰管理</h3>
-        <button type="button" id="closeBookModalBtn" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 flex items-center justify-center">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+  <!-- ===================================================================== -->
+  <!-- 彈跳視窗 2：刪除記帳本確認 -->
+  <!-- ===================================================================== -->
+  <div id="deleteBookModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+      <div class="w-14 h-14 rounded-full bg-[#FAF0F0] text-[#B85252] flex items-center justify-center mx-auto text-2xl">
+        <i class="fa-solid fa-triangle-exclamation"></i>
       </div>
-
-      <div class="space-y-4">
-        <div class="p-3.5 rounded-2xl bg-emerald-50/90 border border-emerald-200/70 text-xs text-emerald-950 leading-relaxed space-y-1">
-          <p class="font-bold flex items-center gap-1.5">
-            <i class="fa-solid fa-shield-halved text-emerald-600"></i>
-            24 碼加密級亂數防護機制
-          </p>
-          <p>系統採用瀏覽器密碼學安全亂數生成器（CSPRNG）產生 24 碼英數字金鑰（超過 142-bit 熵值），搭配 Firebase 安全規則，確保只有拿到專屬連結的親友才能讀寫。</p>
-        </div>
-
-        <button type="button" id="createNewBookBtn" class="w-full py-3 rounded-xl text-sm font-bold text-gray-900 bg-gradient-to-r from-[#FCECC8] via-[#F5DCDC] to-[#ECE7F7] hover:opacity-95 border border-gray-200 shadow-xs flex items-center justify-center gap-2">
-          <i class="fa-solid fa-key text-emerald-700"></i>
-          <span>產生全新 24 碼高強度加密帳本</span>
-        </button>
-
-        <div class="relative flex py-1 items-center">
-          <div class="flex-grow border-t border-gray-200"></div>
-          <span class="shrink mx-3 text-xs text-gray-400">或切換至既有帳本</span>
-          <div class="flex-grow border-t border-gray-200"></div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-gray-700 mb-1">貼上既有帳本金鑰（需至少 20 碼英數字）</label>
-          <div class="flex gap-2">
-            <input id="targetBookInput" type="text" placeholder="貼上 24 碼帳本金鑰..."
-              class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-300" />
-            <button type="button" id="joinBookBtn" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 shrink-0">
-              切換
-            </button>
-          </div>
-        </div>
-
-        <!-- 最近開啟過的帳本紀錄 -->
-        <div id="recentBooksSection" class="hidden pt-2 border-t border-gray-100">
-          <p class="text-xs font-bold text-gray-600 mb-2">最近使用過的加密帳本：</p>
-          <div id="recentBooksList" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto"></div>
-        </div>
+      <div class="space-y-1.5">
+        <h3 class="text-xl font-black text-[#2D3436]">確定要刪除這本帳本嗎？</h3>
+        <p class="text-base text-[#5A6266] leading-relaxed">
+          即將從清單中移除「<strong id="deleteBookTargetName" class="text-[#B85252]"></strong>」。建議先「匯出報表」備份再刪除。
+        </p>
       </div>
-    </div>
-  </div>
-
-  <!-- 自訂刪除確認 Modal -->
-  <div id="deleteConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/45 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl text-center space-y-4">
-      <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
-        <i class="fa-solid fa-trash-can"></i>
-      </div>
-      <div>
-        <h3 class="text-base font-bold text-gray-900">確定要刪除這筆紀錄嗎？</h3>
-        <p class="text-xs text-gray-500 mt-1">刪除後將會同步從所有共用成員的帳本中移除。</p>
-      </div>
-      <div class="flex gap-2">
-        <button type="button" id="cancelDeleteBtn" class="flex-1 py-2.5 rounded-xl text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200">
+      <div class="flex gap-2.5">
+        <button type="button" onclick="hideModal(els.deleteBookModal)" class="flex-1 py-3 rounded-2xl text-base font-bold text-gray-700 bg-gray-100">
           取消
         </button>
-        <button type="button" id="confirmDeleteBtn" class="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700">
+        <button type="button" id="confirmDeleteBookBtn" class="flex-1 py-3 rounded-2xl text-base font-bold text-white bg-[#B85252]">
           確定刪除
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Firebase 雲端資料庫與安全規則設定 Modal -->
-  <div id="firebaseSetupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/45 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+  <!-- ===================================================================== -->
+  <!-- 彈跳視窗 3：編輯紀錄（含「這次修改的人是誰？」） -->
+  <!-- ===================================================================== -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-cloud-arrow-up text-indigo-600 text-lg"></i>
-          <h3 class="text-base sm:text-lg font-bold text-gray-900">啟用雲端同步與安全規則</h3>
-        </div>
-        <button type="button" id="closeFirebaseModalBtn" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 flex items-center justify-center">
+        <h3 class="text-xl font-black text-[#2D3436]">編輯這筆帳目</h3>
+        <button type="button" onclick="hideModal(els.editModal)" class="w-10 h-10 rounded-full bg-gray-100 text-gray-700 flex items-center justify-center text-lg">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <!-- 步驟 1：Firebase 安全規則一鍵複製 -->
-      <div class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-100 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
-            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white inline-flex items-center justify-center text-[11px]">1</span>
-            Firebase 安全規則 (Security Rules)
-          </span>
-          <button type="button" id="copySecurityRulesBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition flex items-center gap-1">
-            <i class="fa-regular fa-copy"></i>
-            <span>一鍵複製規則</span>
+      <form id="editForm" class="space-y-4">
+        <input type="hidden" id="editRecordId" />
+        <input type="hidden" id="editRecordType" />
+
+        <!-- 這次修改的人是誰？ -->
+        <div class="p-3.5 rounded-2xl bg-[#FFF8E7] border border-[#EEDAB0] space-y-2">
+          <label for="editModifierInput" class="block text-base font-black text-[#6B511B]">
+            這次修改的人是誰？（必填，將記錄於歷程）
+          </label>
+          <div id="editModifierQuickList" class="flex flex-wrap gap-1.5">
+            <!-- 由 JS 產生 -->
+          </div>
+          <input id="editModifierInput" type="text" required maxlength="15" placeholder="點上方名字，或自行輸入"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#E2C88C] text-base font-bold text-[#2D3436]" />
+        </div>
+
+        <!-- 類型切換 -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#EFEAE2]">
+          <button type="button" id="editTypeExpenseBtn" class="py-2 rounded-xl text-base font-bold transition">支出</button>
+          <button type="button" id="editTypeIncomeBtn" class="py-2 rounded-xl text-base font-bold transition">收入</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editAmountInput" class="block text-base font-bold text-[#2D3436] mb-1">金額</label>
+            <input id="editAmountInput" type="number" inputmode="decimal" step="any" min="0" required
+              class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#D8CFC2] text-lg font-bold text-[#2D3436]" />
+          </div>
+          <div>
+            <label for="editDateInput" class="block text-base font-bold text-[#2D3436] mb-1">日期</label>
+            <input id="editDateInput" type="date" required
+              class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#D8CFC2] text-base font-bold text-[#2D3436]" />
+          </div>
+        </div>
+
+        <div>
+          <label for="editCategorySelect" class="block text-base font-bold text-[#2D3436] mb-1">分類</label>
+          <select id="editCategorySelect" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#D8CFC2] text-base font-bold text-[#2D3436] bg-white">
+            <!-- 由 JS 填入 -->
+          </select>
+        </div>
+
+        <div>
+          <label for="editNoteInput" class="block text-base font-bold text-[#2D3436] mb-1">備註說明</label>
+          <input id="editNoteInput" type="text" maxlength="80"
+            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#D8CFC2] text-base text-[#2D3436]" />
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="hideModal(els.editModal)" class="flex-1 py-3 rounded-2xl text-base font-bold text-gray-700 bg-gray-100">
+            取消
+          </button>
+          <button type="submit" class="flex-1 py-3 rounded-2xl text-base font-black text-white bg-[#4E7F68]">
+            儲存修改
           </button>
         </div>
-        <p class="text-[11px] text-indigo-900/80 leading-relaxed">
-          請在 Firebase Realtime Database 的「<strong>規則 (Rules)</strong>」分頁貼上並發布以下規則，即可禁止陌生人掃描資料庫，僅允許憑 20 碼以上長金鑰讀寫：
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈跳視窗 4：檢視單筆修改歷程 -->
+  <!-- ===================================================================== -->
+  <div id="historyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <h3 class="text-xl font-black text-[#2D3436]">📜 修改歷程紀錄</h3>
+        <button type="button" onclick="hideModal(els.historyModal)" class="w-10 h-10 rounded-full bg-gray-100 text-gray-700 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="historyModalBody" class="space-y-3 text-base text-[#2D3436]">
+        <!-- 由 JS 動態產生 -->
+      </div>
+      <button type="button" onclick="hideModal(els.historyModal)" class="w-full py-3 rounded-2xl text-base font-bold text-white bg-[#4E7F68]">
+        關閉視窗
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈跳視窗 5：刪除單筆紀錄確認 -->
+  <!-- ===================================================================== -->
+  <div id="deleteRecordModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+      <div class="w-14 h-14 rounded-full bg-[#FAF0F0] text-[#B85252] flex items-center justify-center mx-auto text-2xl">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <div>
+        <h3 class="text-xl font-black text-[#2D3436]">確定要刪除這筆紀錄？</h3>
+        <p class="text-base text-[#5A6266] mt-1">刪除後無法復原，所有共用家人也會同步移除。</p>
+      </div>
+      <div class="flex gap-2.5">
+        <button type="button" onclick="hideModal(els.deleteRecordModal)" class="flex-1 py-3 rounded-2xl text-base font-bold text-gray-700 bg-gray-100">
+          取消
+        </button>
+        <button type="button" id="confirmDeleteRecordBtn" class="flex-1 py-3 rounded-2xl text-base font-bold text-white bg-[#B85252]">
+          確定刪除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈跳視窗 6：Firebase 雲端設定與安全規則 -->
+  <!-- ===================================================================== -->
+  <div id="cloudSettingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <h3 class="text-xl font-black text-[#2D3436]">☁️ 雲端同步與安全設定</h3>
+        <button type="button" onclick="hideModal(els.cloudSettingsModal)" class="w-10 h-10 rounded-full bg-gray-100 text-gray-700 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- 步驟 1：Firebase 安全規則 -->
+      <div class="p-4 rounded-2xl bg-[#EEF5F1] border border-[#D4E4DC] space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-base font-black text-[#2E5442]">1. Firebase 安全規則</span>
+          <button type="button" id="copySecurityRulesBtn" class="px-3.5 py-1.5 rounded-xl text-base font-bold bg-[#4E7F68] text-white">
+            一鍵複製規則
+          </button>
+        </div>
+        <p class="text-sm text-[#3C6954] leading-relaxed">
+          請貼上至 Firebase Realtime Database 的「<strong>規則（Rules）</strong>」並按下發布：
         </p>
-        <pre id="securityRulesCode" class="p-2.5 rounded-xl bg-gray-900 text-emerald-300 font-mono text-[11px] overflow-x-auto leading-snug select-all">{
+        <pre id="securityRulesCode" class="p-3 rounded-xl bg-gray-900 text-emerald-300 font-mono text-xs overflow-x-auto leading-snug select-all">{
   "rules": {
     "books": {
       ".read": false,
@@ -482,137 +521,121 @@
 }</pre>
       </div>
 
-      <!-- 步驟 2：填入 Firebase 設定 (支援貼上整段 JSON 或分別輸入欄位) -->
-      <div class="space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-gray-900 flex items-center gap-1.5">
-            <span class="w-5 h-5 rounded-full bg-amber-500 text-white inline-flex items-center justify-center text-[11px]">2</span>
-            填入專案連線資訊
-          </span>
-          <div class="inline-flex rounded-lg bg-gray-100 p-0.5 text-[11px] font-bold">
-            <button type="button" id="tabPasteJsonBtn" class="px-2.5 py-1 rounded-md bg-white text-gray-900 shadow-2xs">貼上設定物件</button>
-            <button type="button" id="tabFieldsBtn" class="px-2.5 py-1 rounded-md text-gray-600">逐欄輸入</button>
+      <!-- 步驟 2：填入連線設定 -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <span class="text-base font-black text-[#2D3436]">2. 填入專案連線資訊</span>
+          <div class="inline-flex rounded-xl bg-gray-100 p-1 text-sm font-bold">
+            <button type="button" id="tabPasteJsonBtn" class="px-3 py-1 rounded-lg bg-white text-[#2D3436] shadow-xs">貼上設定物件</button>
+            <button type="button" id="tabFieldsBtn" class="px-3 py-1 rounded-lg text-gray-600">逐欄輸入</button>
           </div>
         </div>
 
-        <!-- 模式 A：直接貼上 firebaseConfig -->
         <div id="jsonPastePanel">
-          <textarea id="firebaseConfigInput" rows="5" placeholder='貼上 Firebase 專案設定中的 firebaseConfig 物件，例如：
-{
-  "apiKey": "AIzaSy...",
-  "authDomain": "your-app.firebaseapp.com",
-  "databaseURL": "https://your-app-default-rtdb.firebaseio.com",
-  "projectId": "your-app"
-}' class="w-full p-3 rounded-2xl border border-gray-200 font-mono text-xs text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"></textarea>
+          <textarea id="firebaseConfigInput" rows="5" placeholder='貼上 Firebase 的 firebaseConfig { ... } 內容'
+            class="w-full p-3 rounded-2xl border-2 border-[#D8CFC2] font-mono text-sm text-[#2D3436] focus:outline-none focus:border-[#4E7F68]"></textarea>
         </div>
 
-        <!-- 模式 B：逐一輸入欄位 -->
         <div id="fieldsInputPanel" class="hidden space-y-2">
           <div>
-            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">databaseURL *（必填）</label>
-            <input id="fieldDatabaseURL" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3 py-2 rounded-xl border border-gray-200 font-mono text-xs" />
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[11px] font-bold text-gray-700 mb-0.5">apiKey *</label>
-              <input id="fieldApiKey" type="text" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-gray-200 font-mono text-xs" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-gray-700 mb-0.5">projectId *</label>
-              <input id="fieldProjectId" type="text" placeholder="your-project-id" class="w-full px-3 py-2 rounded-xl border border-gray-200 font-mono text-xs" />
-            </div>
+            <label class="block text-sm font-bold text-[#2D3436] mb-0.5">databaseURL（必填）</label>
+            <input id="fieldDatabaseURL" type="url" placeholder="https://專案名稱-default-rtdb.firebaseio.com" class="w-full px-3 py-2 rounded-xl border border-[#D8CFC2] font-mono text-sm" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-gray-700 mb-0.5">authDomain（選填）</label>
-            <input id="fieldAuthDomain" type="text" placeholder="your-project.firebaseapp.com" class="w-full px-3 py-2 rounded-xl border border-gray-200 font-mono text-xs" />
+            <label class="block text-sm font-bold text-[#2D3436] mb-0.5">apiKey（必填）</label>
+            <input id="fieldApiKey" type="text" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-[#D8CFC2] font-mono text-sm" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-[#2D3436] mb-0.5">projectId（選填）</label>
+            <input id="fieldProjectId" type="text" placeholder="your-project-id" class="w-full px-3 py-2 rounded-xl border border-[#D8CFC2] font-mono text-sm" />
           </div>
         </div>
 
-        <!-- 分享連結自動帶入雲端設定開關 -->
-        <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-50/80 border border-amber-200/70 cursor-pointer">
-          <input id="includeConfigInShareToggle" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-400" />
-          <div class="text-xs">
-            <span class="font-bold text-gray-900">分享連結自動帶入雲端連線設定</span>
-            <p class="text-[11px] text-gray-600 mt-0.5 leading-relaxed">
-              開啟後，點擊「複製共用連結」會在網址後方自動附上連線參數，家人從 LINE 點開連結<strong>免手動貼上設定</strong>即可直接同步記帳！
-            </p>
+        <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-[#FFF8E7] border border-[#EEDAB0] cursor-pointer">
+          <input id="includeConfigInShareToggle" type="checkbox" checked class="mt-1 w-5 h-5 rounded accent-[#4E7F68]" />
+          <div class="text-sm text-[#4A3B1C] leading-relaxed">
+            <strong>分享連結自動帶入雲端設定</strong>：傳到 LINE 給家人後，對方點開連結即可直接共同編輯，不必再手動設定。
           </div>
         </label>
       </div>
 
-      <div class="flex items-center justify-between pt-2 border-t border-gray-100">
-        <button type="button" id="clearFirebaseConfigBtn" class="text-xs font-semibold text-rose-600 hover:underline">
-          清除雲端設定（切回離線模式）
+      <div class="flex items-center justify-between pt-3 border-t border-gray-100 flex-wrap gap-2">
+        <button type="button" id="clearFirebaseConfigBtn" class="text-base font-bold text-[#B85252] underline">
+          切回離線模式
         </button>
         <div class="flex gap-2">
-          <button type="button" id="cancelFirebaseBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200">取消</button>
-          <button type="button" id="saveFirebaseConfigBtn" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs">儲存並立即連線</button>
+          <button type="button" onclick="hideModal(els.cloudSettingsModal)" class="px-4 py-2.5 rounded-2xl text-base font-bold text-gray-700 bg-gray-100">取消</button>
+          <button type="button" id="saveFirebaseConfigBtn" class="px-5 py-2.5 rounded-2xl text-base font-bold text-white bg-[#4E7F68]">儲存並連線</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- 浮動提示訊息 (Toast) -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2 w-max max-w-[90vw]">
-    <div id="toastContent" class="px-4 py-2.5 rounded-2xl bg-gray-900/95 text-white text-xs sm:text-sm font-medium shadow-xl flex items-center gap-2">
-      <i class="fa-solid fa-circle-check text-emerald-400 shrink-0"></i>
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2 w-max max-w-[92vw]">
+    <div class="px-5 py-3 rounded-2xl bg-[#2D3436] text-white text-base font-bold shadow-xl flex items-center gap-2.5">
+      <i class="fa-solid fa-circle-check text-[#8CD1AD] text-lg"></i>
       <span id="toastText">訊息提示</span>
     </div>
   </div>
 
-  <!-- Firebase SDK (Compat v10 CDN，支援單一 HTML 即時監聽與離線快取) -->
+  <!-- Firebase SDK (Compat v10 CDN) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
     /**
-     * ============================================================================
-     * 雲端共同記帳本（24碼加密金鑰版）核心邏輯
-     * 1. CSPRNG 產生 24 碼高熵英數字金鑰 ([A-Za-z0-9])，符合 Firebase >= 20 碼規則
-     * 2. Firebase Realtime Database 路徑結構：books/{bookId}/entries 與 books/{bookId}/meta
-     * 3. 支援 URL Hash (#cfg=...) 自動夾帶連線設定，親友點連結免設定即時同步
-     * ============================================================================
+     * ========================================================================
+     * 家庭雲端共同記帳本 - 核心邏輯
+     * ========================================================================
      */
 
-    // 8 大收支分類設定
+    // 嚴格依照使用者指定順序的 8 大分類
     const CATEGORIES = [
-      { name: '餐飲美食', icon: '🍱', color: 'bg-[#FCECC8]' },
-      { name: '日常採買', icon: '🛒', color: 'bg-[#F5DCDC]' },
-      { name: '交通油資', icon: '⛽', color: 'bg-[#E5EEF7]' },
-      { name: '居家水電', icon: '🏠', color: 'bg-[#ECE7F7]' },
-      { name: '娛樂休閒', icon: '🎬', color: 'bg-[#FCECC8]' },
-      { name: '醫療保健', icon: '💊', color: 'bg-[#F5DCDC]' },
-      { name: '薪資獎金', icon: '💰', color: 'bg-[#E5EEF7]' },
-      { name: '其他收支', icon: '✨', color: 'bg-[#ECE7F7]' }
+      { name: '家用匯款', icon: '🏠', bg: 'bg-[#FCECC8]' },
+      { name: '餐點飲食', icon: '🍱', bg: 'bg-[#FAF0F0]' },
+      { name: '日常採買', icon: '🛒', bg: 'bg-[#EEF5F1]' },
+      { name: '交通費用', icon: '🚗', bg: 'bg-[#EEF2F7]' },
+      { name: '醫療保健', icon: '🏥', bg: 'bg-[#FAF0F0]' },
+      { name: '電信水電', icon: '💡', bg: 'bg-[#FCECC8]' },
+      { name: '政府津貼', icon: '🏛️', bg: 'bg-[#EEF5F1]' },
+      { name: '其他收支', icon: '📝', bg: 'bg-[#F3EFE9]' }
     ];
 
-    const DEFAULT_MEMBERS = ['爸爸', '媽媽', '我', '旅伴'];
+    // 預設記帳人名單
+    const DEFAULT_MEMBERS = ['老媽', '老爸', '沁綸', '燕燕', '小黑'];
     const MIN_SECURE_KEY_LENGTH = 20;
     const GENERATED_KEY_LENGTH = 24;
 
-    // 應用程式狀態
+    // 儲存鍵名
+    const STORAGE_KEYS = {
+      BOOKS: 'family_ledger_books_v1',
+      LAST_BOOK_ID: 'family_ledger_last_book_id',
+      MEMBERS: 'family_ledger_members_v1',
+      LAST_PAYER: 'family_ledger_last_payer_v1',
+      FIREBASE_CFG: 'shared_ledger_firebase_config',
+      INCLUDE_CFG_SHARE: 'shared_ledger_include_cfg_in_share'
+    };
+
+    // 全域狀態
+    let books = [];              // [{ id, name, createdAt }]
     let currentBookId = '';
-    let allRecords = [];
-    let firebaseEntriesRef = null;
-    let firebaseMetaRef = null;
+    let allRecords = [];         // 目前帳本的所有紀錄
     let isCloudConnected = false;
     let activeFirebaseConfig = null;
-    let pendingDeleteId = null;
+    let firebaseEntriesRef = null;
+    let firebaseMetaRef = null;
+    let pendingDeleteRecordId = null;
 
-    // DOM 元素快取
+    // DOM 快取
     const els = {
-      currentBookCode: document.getElementById('currentBookCode'),
-      keyStrengthBadge: document.getElementById('keyStrengthBadge'),
-      keyLengthText: document.getElementById('keyLengthText'),
       syncStatusBadge: document.getElementById('syncStatusBadge'),
-      weakKeyWarning: document.getElementById('weakKeyWarning'),
-      localModeNotice: document.getElementById('localModeNotice'),
-      copyLinkBtn: document.getElementById('copyLinkBtn'),
-      quickNewSecureBookBtn: document.getElementById('quickNewSecureBookBtn'),
-      switchBookBtn: document.getElementById('switchBookBtn'),
+      offlineBanner: document.getElementById('offlineBanner'),
+      booksTabContainer: document.getElementById('booksTabContainer'),
+      currentBookNameDisplay: document.getElementById('currentBookNameDisplay'),
       monthFilter: document.getElementById('monthFilter'),
       categoryFilter: document.getElementById('categoryFilter'),
-      exportCsvBtn: document.getElementById('exportCsvBtn'),
+      searchInput: document.getElementById('searchInput'),
       totalIncomeDisplay: document.getElementById('totalIncomeDisplay'),
       totalExpenseDisplay: document.getElementById('totalExpenseDisplay'),
       balanceDisplay: document.getElementById('balanceDisplay'),
@@ -620,6 +643,7 @@
       recordType: document.getElementById('recordType'),
       typeExpenseBtn: document.getElementById('typeExpenseBtn'),
       typeIncomeBtn: document.getElementById('typeIncomeBtn'),
+      submitRecordBtn: document.getElementById('submitRecordBtn'),
       amountInput: document.getElementById('amountInput'),
       dateInput: document.getElementById('dateInput'),
       categoryGrid: document.getElementById('categoryGrid'),
@@ -627,62 +651,53 @@
       payerInput: document.getElementById('payerInput'),
       quickMembersList: document.getElementById('quickMembersList'),
       noteInput: document.getElementById('noteInput'),
-      searchInput: document.getElementById('searchInput'),
       recordCountBadge: document.getElementById('recordCountBadge'),
       recordsList: document.getElementById('recordsList'),
+      bookNameModal: document.getElementById('bookNameModal'),
+      deleteBookModal: document.getElementById('deleteBookModal'),
       editModal: document.getElementById('editModal'),
-      editForm: document.getElementById('editForm'),
-      bookModal: document.getElementById('bookModal'),
-      deleteConfirmModal: document.getElementById('deleteConfirmModal'),
-      firebaseSetupModal: document.getElementById('firebaseSetupModal'),
+      historyModal: document.getElementById('historyModal'),
+      deleteRecordModal: document.getElementById('deleteRecordModal'),
+      cloudSettingsModal: document.getElementById('cloudSettingsModal'),
       includeConfigInShareToggle: document.getElementById('includeConfigInShareToggle'),
       toast: document.getElementById('toast'),
       toastText: document.getElementById('toastText')
     };
 
-    // 1. 初始化應用程式
+    // ------------------------------------------------------------------------
+    // 1. 初始化
+    // ------------------------------------------------------------------------
     function initApp() {
       els.dateInput.value = getTodayString();
 
       renderCategoryButtons();
       renderCategorySelectOptions();
-      loadSavedPayerAndMembers();
+      loadMembersAndLastPayer();
       loadShareTogglePreference();
-
-      // 檢查網址是否夾帶 #cfg= 雲端設定（親友從分享連結進入時自動載入）
       extractFirebaseConfigFromUrlHash();
-
-      // 解析或自動建立 24 碼加密帳本金鑰
-      initBookIdFromUrl();
-
-      // 綁定所有互動事件
+      initBooksAndCurrentBook();
       bindEvents();
-
-      // 初始化雲端或離線儲存引擎
       initStorageEngine();
     }
 
-    // 使用加密級亂數 (crypto.getRandomValues) 產生 24 碼英數字金鑰 [A-Za-z0-9]
+    // 產生 24 碼密碼學安全隨機英數字金鑰
     function generateSecureBookId(length = GENERATED_KEY_LENGTH) {
       const charset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-      const charsetLen = charset.length; // 62
       let result = '';
-
       if (window.crypto && window.crypto.getRandomValues) {
-        // 使用拒絕採樣避免模數偏差 (Modulo Bias)
-        const maxValidByte = 256 - (256 % charsetLen);
-        const randomBytes = new Uint8Array(length * 2);
+        const maxValid = 256 - (256 % charset.length);
+        const bytes = new Uint8Array(length * 2);
         while (result.length < length) {
-          window.crypto.getRandomValues(randomBytes);
-          for (let i = 0; i < randomBytes.length && result.length < length; i++) {
-            if (randomBytes[i] < maxValidByte) {
-              result += charset.charAt(randomBytes[i] % charsetLen);
+          window.crypto.getRandomValues(bytes);
+          for (let i = 0; i < bytes.length && result.length < length; i++) {
+            if (bytes[i] < maxValid) {
+              result += charset.charAt(bytes[i] % charset.length);
             }
           }
         }
       } else {
         for (let i = 0; i < length; i++) {
-          result += charset.charAt(Math.floor(Math.random() * charsetLen));
+          result += charset.charAt(Math.floor(Math.random() * charset.length));
         }
       }
       return result;
@@ -694,135 +709,120 @@
       return new Date(now - offset).toISOString().split('T')[0];
     }
 
-    // 解析或建立 URL 中的 ?book=<24-char-id>
-    function initBookIdFromUrl() {
+    function formatDateTime(timestamp) {
+      if (!timestamp) return '';
+      const d = new Date(timestamp);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // ------------------------------------------------------------------------
+    // 2. 多記帳本（資料夾）管理
+    // ------------------------------------------------------------------------
+    function initBooksAndCurrentBook() {
+      try {
+        books = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKS) || '[]');
+      } catch (e) {
+        books = [];
+      }
+
       const urlParams = new URLSearchParams(window.location.search);
-      let book = urlParams.get('book');
+      let urlBookId = (urlParams.get('book') || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
 
-      if (!book || !book.trim()) {
-        book = generateSecureBookId(GENERATED_KEY_LENGTH);
-        updateUrlBookParam(book);
-      } else {
-        book = book.trim().replace(/[^a-zA-Z0-9_-]/g, '');
-        if (!book) {
-          book = generateSecureBookId(GENERATED_KEY_LENGTH);
-          updateUrlBookParam(book);
+      // 若完全沒有任何帳本，自動建立第一本「家庭日常帳本」
+      if (books.length === 0) {
+        const firstId = (urlBookId && urlBookId.length >= MIN_SECURE_KEY_LENGTH)
+          ? urlBookId
+          : generateSecureBookId();
+        books.push({
+          id: firstId,
+          name: '家庭日常帳本',
+          createdAt: Date.now()
+        });
+        saveBooks();
+      }
+
+      // 如果網址帶著別人的分享連結 bookId，自動加入資料夾清單
+      if (urlBookId) {
+        const exists = books.find(b => b.id === urlBookId);
+        if (!exists) {
+          books.unshift({
+            id: urlBookId,
+            name: '分享的記帳本',
+            createdAt: Date.now()
+          });
+          saveBooks();
         }
-      }
-
-      setCurrentBookState(book);
-    }
-
-    function setCurrentBookState(bookId) {
-      currentBookId = bookId;
-      els.currentBookCode.textContent = currentBookId;
-      saveRecentBook(currentBookId);
-
-      // 檢查金鑰長度是否符合 >= 20 碼安全規則
-      const isStrong = currentBookId.length >= MIN_SECURE_KEY_LENGTH;
-      els.keyLengthText.textContent = `${currentBookId.length}碼加密金鑰`;
-
-      if (isStrong) {
-        els.keyStrengthBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900';
-        els.weakKeyWarning.classList.add('hidden');
+        currentBookId = urlBookId;
       } else {
-        els.keyStrengthBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-900';
-        els.weakKeyWarning.classList.remove('hidden');
+        const lastId = localStorage.getItem(STORAGE_KEYS.LAST_BOOK_ID);
+        currentBookId = (lastId && books.some(b => b.id === lastId)) ? lastId : books[0].id;
       }
+
+      updateUrlBookParam(currentBookId);
+      localStorage.setItem(STORAGE_KEYS.LAST_BOOK_ID, currentBookId);
+      renderBooksTabs();
     }
+
+    function saveBooks() {
+      localStorage.setItem(STORAGE_KEYS.BOOKS, JSON.stringify(books));
+    }
+
+    function getCurrentBook() {
+      return books.find(b => b.id === currentBookId) || books[0];
+    }
+
+    function renderBooksTabs() {
+      const activeBook = getCurrentBook();
+      els.currentBookNameDisplay.textContent = activeBook ? activeBook.name : '未命名帳本';
+
+      els.booksTabContainer.innerHTML = books.map(book => {
+        const isActive = book.id === currentBookId;
+        return `
+          <button type="button" onclick="switchToBook('${book.id}')"
+            class="btn-press shrink-0 px-4 py-2.5 rounded-2xl border-2 text-base font-bold flex items-center gap-2 transition ${
+              isActive
+                ? 'bg-[#FCECC8] border-[#C9A654] text-[#2D3436] shadow-xs'
+                : 'bg-[#FAF8F5] border-[#E0D8CC] text-[#5A6266] hover:bg-white'
+            }">
+            <span class="text-lg">${isActive ? '📂' : '📁'}</span>
+            <span>${escapeHtml(book.name)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.switchToBook = function(bookId) {
+      if (bookId === currentBookId) return;
+      if (firebaseEntriesRef) firebaseEntriesRef.off();
+      currentBookId = bookId;
+      localStorage.setItem(STORAGE_KEYS.LAST_BOOK_ID, bookId);
+      updateUrlBookParam(bookId);
+      renderBooksTabs();
+      initStorageEngine();
+      const b = getCurrentBook();
+      if (b) showToast(`已切換至「${b.name}」`);
+    };
 
     function updateUrlBookParam(bookId) {
       try {
         const url = new URL(window.location.href);
         url.searchParams.set('book', bookId);
         window.history.replaceState({}, '', url.toString());
-      } catch (e) {
-        console.warn('無法更新網址參數:', e);
-      }
-    }
-
-    // 從 URL Hash (#cfg=...) 解析分享連結夾帶的 Firebase 設定
-    function extractFirebaseConfigFromUrlHash() {
-      try {
-        const hash = window.location.hash;
-        if (!hash || !hash.includes('cfg=')) return;
-
-        const hashParams = new URLSearchParams(hash.substring(1));
-        const encodedCfg = hashParams.get('cfg');
-        if (!encodedCfg) return;
-
-        // 支援 URL-safe Base64 解碼
-        const base64 = encodedCfg.replace(/-/g, '+').replace(/_/g, '/');
-        const jsonStr = decodeURIComponent(escape(atob(base64)));
-        const parsed = JSON.parse(jsonStr);
-
-        if (parsed && parsed.databaseURL && parsed.apiKey) {
-          localStorage.setItem('shared_ledger_firebase_config', JSON.stringify(parsed));
-          // 清除網址列上的 hash 保持網址簡潔（複製連結時會依開關重新組合）
-          const cleanUrl = new URL(window.location.href);
-          cleanUrl.hash = '';
-          window.history.replaceState({}, '', cleanUrl.toString());
-        }
-      } catch (e) {
-        console.warn('解析分享連結雲端設定失敗:', e);
-      }
-    }
-
-    // 組合要分享給親友的完整連結
-    function buildShareableUrl() {
-      const url = new URL(window.location.href);
-      url.searchParams.set('book', currentBookId);
-      url.hash = '';
-
-      if (isCloudConnected && activeFirebaseConfig && els.includeConfigInShareToggle.checked) {
-        try {
-          const minimalConfig = {
-            apiKey: activeFirebaseConfig.apiKey,
-            authDomain: activeFirebaseConfig.authDomain || '',
-            databaseURL: activeFirebaseConfig.databaseURL,
-            projectId: activeFirebaseConfig.projectId || ''
-          };
-          const jsonStr = JSON.stringify(minimalConfig);
-          const base64 = btoa(unescape(encodeURIComponent(jsonStr)))
-            .replace(/\+/g, '-')
-            .replace(/\//g, '_')
-            .replace(/=+$/, '');
-          url.hash = `cfg=${base64}`;
-        } catch (e) {
-          console.warn('編碼分享設定失敗:', e);
-        }
-      }
-
-      return url.toString();
-    }
-
-    function saveRecentBook(bookId) {
-      try {
-        let recent = JSON.parse(localStorage.getItem('shared_ledger_recent_books') || '[]');
-        recent = [bookId, ...recent.filter(id => id !== bookId)].slice(0, 6);
-        localStorage.setItem('shared_ledger_recent_books', JSON.stringify(recent));
       } catch (e) {}
     }
 
-    // 2. 儲存引擎初始化 (Firebase Realtime Database: books/{bookId}/entries & meta)
+    // ------------------------------------------------------------------------
+    // 3. 儲存引擎（Firebase Realtime Database 或 LocalStorage 離線模式）
+    // ------------------------------------------------------------------------
     function initStorageEngine() {
       let config = null;
       try {
-        const savedConfigStr = localStorage.getItem('shared_ledger_firebase_config');
-        if (savedConfigStr) {
-          config = JSON.parse(savedConfigStr);
-        }
-      } catch (e) {
-        console.warn('讀取 Firebase 設定失敗:', e);
-      }
+        const raw = localStorage.getItem(STORAGE_KEYS.FIREBASE_CFG);
+        if (raw) config = JSON.parse(raw);
+      } catch (e) {}
 
-      if (config && config.databaseURL && typeof firebase !== 'undefined') {
-        if (currentBookId.length < MIN_SECURE_KEY_LENGTH) {
-          showToast('金鑰小於 20 碼，已被安全規則阻擋雲端連線，請先升級為 24 碼');
-          fallbackToLocalStorage();
-          return;
-        }
-
+      if (config && config.databaseURL && typeof firebase !== 'undefined' && currentBookId.length >= MIN_SECURE_KEY_LENGTH) {
         try {
           if (!firebase.apps.length) {
             firebase.initializeApp(config);
@@ -830,17 +830,22 @@
           activeFirebaseConfig = config;
           const db = firebase.database();
 
-          // 嚴格對應安全規則路徑：books/{bookId}/entries 與 books/{bookId}/meta
           firebaseEntriesRef = db.ref(`books/${currentBookId}/entries`);
           firebaseMetaRef = db.ref(`books/${currentBookId}/meta`);
 
-          // 更新帳本最後存取中繼資料 (Meta)
-          firebaseMetaRef.update({
-            keyLength: currentBookId.length,
-            lastActiveAt: Date.now()
+          // 若雲端有帳本名稱且本機仍是預設名，則同步雲端名稱
+          firebaseMetaRef.once('value').then(snap => {
+            const meta = snap.val();
+            const currentBook = getCurrentBook();
+            if (meta && meta.name && currentBook && currentBook.name === '分享的記帳本') {
+              currentBook.name = meta.name;
+              saveBooks();
+              renderBooksTabs();
+            } else if (currentBook) {
+              firebaseMetaRef.update({ name: currentBook.name, updatedAt: Date.now() }).catch(() => {});
+            }
           }).catch(() => {});
 
-          // 即時雙向監聽 entries 節點
           firebaseEntriesRef.on('value', (snapshot) => {
             const data = snapshot.val() || {};
             allRecords = Object.keys(data).map(key => ({
@@ -849,18 +854,18 @@
             }));
             sortRecords();
             updateSyncBadge(true);
-            els.localModeNotice.classList.add('hidden');
+            els.offlineBanner.classList.add('hidden');
             refreshUI();
-          }, (error) => {
-            console.error('Firebase 讀取錯誤:', error);
-            showToast('雲端讀寫遭拒，請確認 Firebase 安全規則已正確發布');
+          }, (err) => {
+            console.error('Firebase 讀取錯誤:', err);
+            showToast('雲端讀寫遭拒，請檢查 Firebase 安全規則是否已發布');
             fallbackToLocalStorage();
           });
 
           isCloudConnected = true;
           return;
         } catch (err) {
-          console.error('Firebase 初始化失敗:', err);
+          console.error('Firebase 初始化錯誤:', err);
         }
       }
 
@@ -872,131 +877,165 @@
       firebaseEntriesRef = null;
       firebaseMetaRef = null;
       updateSyncBadge(false);
-      els.localModeNotice.classList.remove('hidden');
+      els.offlineBanner.classList.remove('hidden');
 
-      const storageKey = `shared_ledger_v2_${currentBookId}`;
+      const storageKey = `family_ledger_entries_${currentBookId}`;
       const raw = localStorage.getItem(storageKey);
 
       if (raw) {
-        allRecords = JSON.parse(raw);
+        try {
+          allRecords = JSON.parse(raw);
+        } catch (e) {
+          allRecords = [];
+        }
       } else {
-        const today = getTodayString();
-        allRecords = [
-          {
-            id: 'demo_1',
-            type: 'expense',
-            amount: 350,
-            category: '餐飲美食',
-            payer: '爸爸',
-            date: today,
-            note: '家庭晚餐便當（示範資料，可編輯或刪除）',
-            updatedAt: Date.now()
-          },
-          {
-            id: 'demo_2',
-            type: 'income',
-            amount: 8000,
-            category: '薪資獎金',
-            payer: '媽媽',
-            date: today,
-            note: '本月家庭共同基金入帳',
-            updatedAt: Date.now() - 1000
-          }
-        ];
-        saveToLocalStorage();
+        // 新帳本提供空白乾淨的開始
+        allRecords = [];
       }
 
       sortRecords();
       refreshUI();
     }
 
-    function saveToLocalStorage() {
-      const storageKey = `shared_ledger_v2_${currentBookId}`;
+    function saveLocalEntries() {
+      const storageKey = `family_ledger_entries_${currentBookId}`;
       localStorage.setItem(storageKey, JSON.stringify(allRecords));
     }
 
     function updateSyncBadge(connected) {
       if (connected) {
-        els.syncStatusBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900';
-        els.syncStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 雲端即時同步';
+        els.syncStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-sm font-bold bg-[#E6F4EC] text-[#2E5442]';
+        els.syncStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-[#4E7F68]"></span> 雲端即時同步';
       } else {
-        els.syncStatusBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900';
-        els.syncStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> 本機離線模式';
+        els.syncStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-sm font-bold bg-[#FCECC8] text-[#6B511B]';
+        els.syncStatusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-600"></span> 本機離線模式';
       }
     }
 
-    // 3. 資料 CRUD 操作
-    function addRecord(recordData) {
+    // ------------------------------------------------------------------------
+    // 4. 收支 CRUD 與「完整修改歷程」追蹤
+    // ------------------------------------------------------------------------
+    function addRecord(data) {
+      const now = Date.now();
+      const newEntry = {
+        type: data.type,
+        amount: data.amount,
+        date: data.date,
+        category: data.category,
+        originalRecorder: data.payer,
+        payer: data.payer,
+        note: data.note,
+        createdAt: now,
+        updatedAt: now,
+        history: []
+      };
+
       if (isCloudConnected && firebaseEntriesRef) {
-        const newRef = firebaseEntriesRef.push();
-        newRef.set({
-          ...recordData,
-          updatedAt: Date.now()
-        }).catch((err) => {
-          console.error('寫入雲端失敗:', err);
-          showToast('雲端寫入失敗，請檢查網路或安全規則設定');
+        firebaseEntriesRef.push().set(newEntry).catch(() => {
+          showToast('雲端寫入失敗，請檢查網路或安全規則');
         });
       } else {
-        const newRecord = {
-          id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          ...recordData,
-          updatedAt: Date.now()
-        };
-        allRecords.unshift(newRecord);
+        newEntry.id = 'rec_' + now + '_' + Math.random().toString(36).slice(2, 6);
+        allRecords.unshift(newEntry);
         sortRecords();
-        saveToLocalStorage();
+        saveLocalEntries();
         refreshUI();
       }
-      rememberPayerName(recordData.payer);
-      showToast('已成功新增一筆紀錄！');
+
+      rememberPayer(data.payer);
+      showToast('已成功儲存這筆紀錄！');
     }
 
-    function updateRecord(id, updatedFields) {
+    function updateRecordWithHistory(id, newFields, modifierName) {
+      const existing = allRecords.find(r => r.id === id);
+      if (!existing) return;
+
+      const changes = [];
+      const typeLabel = (t) => (t === 'income' ? '收入' : '支出');
+
+      if (existing.type !== newFields.type) {
+        changes.push(`類型: ${typeLabel(existing.type)} → ${typeLabel(newFields.type)}`);
+      }
+      if (Number(existing.amount) !== Number(newFields.amount)) {
+        changes.push(`金額: ${existing.amount} → ${newFields.amount}`);
+      }
+      if (existing.date !== newFields.date) {
+        changes.push(`日期: ${existing.date} → ${newFields.date}`);
+      }
+      if (existing.category !== newFields.category) {
+        changes.push(`分類: ${existing.category} → ${newFields.category}`);
+      }
+      if ((existing.note || '') !== (newFields.note || '')) {
+        changes.push(`備註: ${existing.note || '(無)'} → ${newFields.note || '(無)'}`);
+      }
+
+      if (changes.length === 0) {
+        showToast('資料沒有變動，未產生新紀錄');
+        return;
+      }
+
+      const now = Date.now();
+      const prevHistory = Array.isArray(existing.history) ? existing.history : [];
+      const historyEntry = {
+        modifiedBy: modifierName,
+        modifiedAt: now,
+        changes: changes
+      };
+      const updatedHistory = [...prevHistory, historyEntry];
+
+      const payload = {
+        type: newFields.type,
+        amount: newFields.amount,
+        date: newFields.date,
+        category: newFields.category,
+        note: newFields.note,
+        updatedAt: now,
+        lastModifiedBy: modifierName,
+        lastModifiedAt: now,
+        history: updatedHistory
+      };
+
       if (isCloudConnected && firebaseEntriesRef) {
-        firebaseEntriesRef.child(id).update({
-          ...updatedFields,
-          updatedAt: Date.now()
-        }).catch((err) => {
-          console.error('更新雲端失敗:', err);
+        firebaseEntriesRef.child(id).update(payload).catch(() => {
           showToast('雲端更新失敗，請稍後再試');
         });
       } else {
         const idx = allRecords.findIndex(r => r.id === id);
         if (idx !== -1) {
-          allRecords[idx] = { ...allRecords[idx], ...updatedFields, updatedAt: Date.now() };
+          allRecords[idx] = { ...allRecords[idx], ...payload };
           sortRecords();
-          saveToLocalStorage();
+          saveLocalEntries();
           refreshUI();
         }
       }
-      rememberPayerName(updatedFields.payer);
-      showToast('紀錄已更新並同步！');
+
+      rememberPayer(modifierName);
+      showToast(`已儲存修改（修改人：${modifierName}）`);
     }
 
     function deleteRecord(id) {
       if (isCloudConnected && firebaseEntriesRef) {
-        firebaseEntriesRef.child(id).remove().catch((err) => {
-          console.error('刪除雲端失敗:', err);
-          showToast('雲端刪除失敗，請稍後再試');
+        firebaseEntriesRef.child(id).remove().catch(() => {
+          showToast('雲端刪除失敗');
         });
       } else {
         allRecords = allRecords.filter(r => r.id !== id);
-        saveToLocalStorage();
+        saveLocalEntries();
         refreshUI();
       }
-      showToast('已刪除該筆紀錄');
+      showToast('已刪除這筆紀錄');
     }
 
     function sortRecords() {
       allRecords.sort((a, b) => {
-        if (a.date !== b.date) {
-          return b.date.localeCompare(a.date);
-        }
-        return (b.updatedAt || 0) - (a.updatedAt || 0);
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
       });
     }
 
-    // 4. 介面渲染與篩選邏輯
+    // ------------------------------------------------------------------------
+    // 5. 介面渲染
+    // ------------------------------------------------------------------------
     function refreshUI() {
       updateMonthFilterOptions();
       const filtered = getFilteredRecords();
@@ -1005,74 +1044,57 @@
     }
 
     function updateMonthFilterOptions() {
-      const currentSelected = els.monthFilter.value;
-      const monthsSet = new Set();
-
-      monthsSet.add(getTodayString().slice(0, 7));
+      const prev = els.monthFilter.value;
+      const set = new Set();
+      set.add(getTodayString().slice(0, 7));
       allRecords.forEach(r => {
-        if (r.date && r.date.length >= 7) {
-          monthsSet.add(r.date.slice(0, 7));
-        }
+        if (r.date && r.date.length >= 7) set.add(r.date.slice(0, 7));
       });
+      const sorted = Array.from(set).sort((a, b) => b.localeCompare(a));
 
-      const sortedMonths = Array.from(monthsSet).sort((a, b) => b.localeCompare(a));
+      els.monthFilter.innerHTML = '<option value="ALL">全部月份</option>' +
+        sorted.map(ym => `<option value="${ym}">${ym}</option>`).join('');
 
-      els.monthFilter.innerHTML = '<option value="ALL">📅 全部月份</option>';
-      sortedMonths.forEach(ym => {
-        const opt = document.createElement('option');
-        opt.value = ym;
-        opt.textContent = `🗓️ ${ym}`;
-        els.monthFilter.appendChild(opt);
-      });
-
-      if (currentSelected === 'ALL' || sortedMonths.includes(currentSelected)) {
-        els.monthFilter.value = currentSelected;
+      if (prev === 'ALL' || sorted.includes(prev)) {
+        els.monthFilter.value = prev;
       } else {
         els.monthFilter.value = 'ALL';
       }
     }
 
     function getFilteredRecords() {
-      const selectedMonth = els.monthFilter.value;
-      const selectedCat = els.categoryFilter.value;
-      const keyword = els.searchInput.value.trim().toLowerCase();
+      const month = els.monthFilter.value;
+      const cat = els.categoryFilter.value;
+      const kw = els.searchInput.value.trim().toLowerCase();
 
       return allRecords.filter(r => {
-        const matchMonth = selectedMonth === 'ALL' || (r.date && r.date.startsWith(selectedMonth));
-        const matchCat = selectedCat === 'ALL' || r.category === selectedCat;
-        const matchKeyword = !keyword ||
-          (r.payer && r.payer.toLowerCase().includes(keyword)) ||
-          (r.note && r.note.toLowerCase().includes(keyword)) ||
-          (r.category && r.category.toLowerCase().includes(keyword));
-        return matchMonth && matchCat && matchKeyword;
+        const matchMonth = month === 'ALL' || (r.date && r.date.startsWith(month));
+        const matchCat = cat === 'ALL' || r.category === cat;
+        const recorder = r.originalRecorder || r.payer || '';
+        const matchKw = !kw ||
+          recorder.toLowerCase().includes(kw) ||
+          (r.note && r.note.toLowerCase().includes(kw)) ||
+          (r.category && r.category.toLowerCase().includes(kw));
+        return matchMonth && matchCat && matchKw;
       });
     }
 
     function renderSummary(records) {
       let income = 0;
       let expense = 0;
-
       records.forEach(r => {
         const amt = parseFloat(r.amount) || 0;
-        if (r.type === 'income') {
-          income += amt;
-        } else {
-          expense += amt;
-        }
+        if (r.type === 'income') income += amt;
+        else expense += amt;
       });
-
       const balance = income - expense;
+
       els.totalIncomeDisplay.textContent = formatCurrency(income);
       els.totalExpenseDisplay.textContent = formatCurrency(expense);
       els.balanceDisplay.textContent = (balance < 0 ? '-' : '') + formatCurrency(Math.abs(balance));
-
-      if (balance < 0) {
-        els.balanceDisplay.classList.add('text-rose-700');
-        els.balanceDisplay.classList.remove('text-gray-900');
-      } else {
-        els.balanceDisplay.classList.add('text-gray-900');
-        els.balanceDisplay.classList.remove('text-rose-700');
-      }
+      els.balanceDisplay.className = `text-xl sm:text-2xl font-black mt-1 break-all ${
+        balance < 0 ? 'text-[#B85252]' : 'text-[#2D3436]'
+      }`;
     }
 
     function renderRecordsList(records) {
@@ -1080,10 +1102,10 @@
 
       if (records.length === 0) {
         els.recordsList.innerHTML = `
-          <div class="text-center py-9 px-4 rounded-2xl bg-white/70 border border-dashed border-gray-300">
-            <div class="text-3xl mb-2">📝</div>
-            <p class="text-sm font-bold text-gray-700">目前沒有符合條件的記帳紀錄</p>
-            <p class="text-xs text-gray-500 mt-1">在上方輸入金額即可新增，或複製 24 碼加密連結邀請親友一起記帳！</p>
+          <div class="text-center py-10 px-4 rounded-2xl bg-[#FAF8F5] border-2 border-dashed border-[#DDD5C9]">
+            <div class="text-4xl mb-2">📝</div>
+            <p class="text-lg font-bold text-[#2D3436]">這本帳本目前還沒有紀錄</p>
+            <p class="text-base text-[#5A6266] mt-1">在上方輸入金額就能開始記帳囉！</p>
           </div>
         `;
         return;
@@ -1093,38 +1115,53 @@
         const catObj = CATEGORIES.find(c => c.name === r.category) || CATEGORIES[CATEGORIES.length - 1];
         const isIncome = r.type === 'income';
         const amountStr = `${isIncome ? '+' : '-'}${formatCurrency(parseFloat(r.amount) || 0)}`;
-        const amountClass = isIncome ? 'text-blue-700' : 'text-rose-700';
+        const amountColor = isIncome ? 'text-[#4E7F68]' : 'text-[#B85252]';
+        const recorderName = r.originalRecorder || r.payer || '未填寫';
+        const hasHistory = Array.isArray(r.history) && r.history.length > 0;
 
         return `
-          <div class="bg-white/95 hover:bg-white rounded-2xl p-3.5 border border-gray-100 shadow-2xs transition flex items-center justify-between gap-3">
-            <!-- 左側圖示與資訊 -->
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-11 h-11 rounded-2xl ${catObj.color} flex items-center justify-center text-xl shrink-0">
-                ${catObj.icon}
+          <div class="rounded-2xl p-4 bg-[#FAF8F5] border border-[#E5DDD0] space-y-2.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-2xl ${catObj.bg} border border-[#E5DDD0] flex items-center justify-center text-2xl shrink-0">
+                  ${catObj.icon}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-lg font-black text-[#2D3436]">${escapeHtml(r.category)}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-sm font-bold bg-[#EFEAE2] text-[#2D3436]">
+                      ${escapeHtml(recorderName)}
+                    </span>
+                  </div>
+                  <div class="text-base text-[#5A6266] mt-0.5">
+                    <span>${escapeHtml(r.date)}</span>
+                    ${r.note ? `<span class="mx-1.5">·</span><span class="text-[#2D3436] font-medium">${escapeHtml(r.note)}</span>` : ''}
+                  </div>
+                </div>
               </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-bold text-sm text-gray-900">${escapeHtml(r.category)}</span>
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#ECE7F7] text-indigo-950">
-                    <i class="fa-solid fa-user text-[9px]"></i> ${escapeHtml(r.payer || '未填寫')}
-                  </span>
-                </div>
-                <div class="text-xs text-gray-500 mt-0.5 truncate">
-                  <span>${escapeHtml(r.date)}</span>
-                  ${r.note ? `<span class="mx-1">·</span><span class="text-gray-700">${escapeHtml(r.note)}</span>` : ''}
-                </div>
+
+              <div class="text-right shrink-0">
+                <div class="text-xl font-black ${amountColor}">${amountStr}</div>
               </div>
             </div>
 
-            <!-- 右側金額與操作按鈕 -->
-            <div class="flex flex-col items-end shrink-0 gap-1.5">
-              <span class="text-base font-bold ${amountClass} font-mono">${amountStr}</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="openEditModal('${r.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-indigo-100 hover:text-indigo-900 transition">
-                  <i class="fa-solid fa-pen"></i> 編輯
+            <!-- 操作按鈕列與修改歷程提示 -->
+            <div class="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-[#EAE3D8]">
+              <div>
+                ${hasHistory ? `
+                  <button type="button" onclick="openHistoryModal('${r.id}')" class="btn-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-bold bg-[#FFF6E0] text-[#7A5B18] border border-[#E6CE98]">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>已修改（點我看紀錄）</span>
+                  </button>
+                ` : '<span class="text-sm text-[#7A8286]">未曾修改</span>'}
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="openEditModal('${r.id}')" class="btn-press px-3.5 py-1.5 rounded-xl text-base font-bold bg-white text-[#2D3436] border border-[#CFC6B8]">
+                  <i class="fa-solid fa-pen mr-1"></i>編輯
                 </button>
-                <button type="button" onclick="promptDeleteRecord('${r.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 transition">
-                  <i class="fa-solid fa-trash"></i>
+                <button type="button" onclick="promptDeleteRecord('${r.id}')" class="btn-press px-3.5 py-1.5 rounded-xl text-base font-bold bg-[#FAEEEE] text-[#B85252] border border-[#E8CDCD]">
+                  <i class="fa-solid fa-trash-can mr-1"></i>刪除
                 </button>
               </div>
             </div>
@@ -1138,18 +1175,18 @@
         const isSelected = els.selectedCategory.value === cat.name;
         return `
           <button type="button" data-category="${cat.name}"
-            class="category-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl border text-xs font-bold transition active:scale-95 ${
+            class="cat-btn btn-press flex flex-col items-center justify-center py-3 px-2 rounded-2xl border-2 text-base font-bold transition ${
               isSelected
-                ? 'bg-gray-900 text-white border-gray-900 shadow-xs'
-                : 'bg-white/90 text-gray-800 border-gray-200 hover:bg-gray-50'
+                ? 'bg-[#2D3436] text-white border-[#2D3436] shadow-xs'
+                : 'bg-[#FAF8F5] text-[#2D3436] border-[#DDD5C9] hover:bg-white'
             }">
-            <span class="text-lg mb-0.5">${cat.icon}</span>
-            <span class="truncate max-w-full">${cat.name}</span>
+            <span class="text-2xl mb-1">${cat.icon}</span>
+            <span>${cat.name}</span>
           </button>
         `;
       }).join('');
 
-      document.querySelectorAll('.category-btn').forEach(btn => {
+      document.querySelectorAll('.cat-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           els.selectedCategory.value = btn.dataset.category;
           renderCategoryButtons();
@@ -1158,175 +1195,309 @@
     }
 
     function renderCategorySelectOptions() {
-      const editSelect = document.getElementById('editCategorySelect');
-      editSelect.innerHTML = CATEGORIES.map(c => `<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
-
-      els.categoryFilter.innerHTML = '<option value="ALL">🏷️ 全部八大分類</option>' +
-        CATEGORIES.map(c => `<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
+      const optionsHtml = CATEGORIES.map(c => `<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
+      document.getElementById('editCategorySelect').innerHTML = optionsHtml;
+      els.categoryFilter.innerHTML = '<option value="ALL">全部八種分類</option>' + optionsHtml;
     }
 
-    function loadSavedPayerAndMembers() {
+    // ------------------------------------------------------------------------
+    // 6. 記帳人預設（老媽、老爸、沁綸、燕燕、小黑）與自動記憶
+    // ------------------------------------------------------------------------
+    function getSavedMembers() {
       try {
-        const lastPayer = localStorage.getItem('shared_ledger_last_payer') || '';
-        if (lastPayer) els.payerInput.value = lastPayer;
-
-        const savedMembers = JSON.parse(localStorage.getItem('shared_ledger_members') || 'null') || DEFAULT_MEMBERS;
-        renderQuickMemberTags(savedMembers);
-      } catch (e) {
-        renderQuickMemberTags(DEFAULT_MEMBERS);
-      }
-    }
-
-    function rememberPayerName(name) {
-      if (!name) return;
-      try {
-        localStorage.setItem('shared_ledger_last_payer', name);
-        let members = JSON.parse(localStorage.getItem('shared_ledger_members') || 'null') || [...DEFAULT_MEMBERS];
-        if (!members.includes(name)) {
-          members = [name, ...members].slice(0, 6);
-          localStorage.setItem('shared_ledger_members', JSON.stringify(members));
-        }
-        renderQuickMemberTags(members);
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.MEMBERS) || 'null');
+        if (Array.isArray(saved) && saved.length > 0) return saved;
       } catch (e) {}
+      return [...DEFAULT_MEMBERS];
     }
 
-    function renderQuickMemberTags(members) {
+    function loadMembersAndLastPayer() {
+      const members = getSavedMembers();
+      renderQuickMemberButtons(members);
+      const lastPayer = localStorage.getItem(STORAGE_KEYS.LAST_PAYER) || members[0];
+      els.payerInput.value = lastPayer;
+      highlightSelectedMemberButton(lastPayer);
+    }
+
+    function rememberPayer(name) {
+      if (!name) return;
+      localStorage.setItem(STORAGE_KEYS.LAST_PAYER, name);
+      let members = getSavedMembers();
+      if (!members.includes(name)) {
+        members = [...members, name];
+        localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(members));
+      }
+      renderQuickMemberButtons(members);
+      highlightSelectedMemberButton(name);
+    }
+
+    function renderQuickMemberButtons(members) {
       els.quickMembersList.innerHTML = members.map(m => `
-        <button type="button" class="member-tag px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#E5EEF7]/90 text-blue-950 hover:bg-blue-200 transition">
+        <button type="button" data-member="${escapeHtml(m)}"
+          class="member-chip btn-press px-4 py-2 rounded-2xl text-base font-bold border-2 transition bg-[#FAF8F5] text-[#2D3436] border-[#DDD5C9]">
           ${escapeHtml(m)}
         </button>
       `).join('');
 
-      document.querySelectorAll('.member-tag').forEach(tag => {
-        tag.addEventListener('click', () => {
-          els.payerInput.value = tag.textContent.trim();
+      document.querySelectorAll('.member-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const name = btn.dataset.member;
+          els.payerInput.value = name;
+          highlightSelectedMemberButton(name);
         });
+      });
+
+      // 同時產生編輯視窗中的「修改人」快速點選按鈕
+      const editQuickList = document.getElementById('editModifierQuickList');
+      if (editQuickList) {
+        editQuickList.innerHTML = members.map(m => `
+          <button type="button" class="edit-mod-chip px-3 py-1.5 rounded-xl text-base font-bold bg-white border border-[#DEC488] text-[#2D3436]">
+            ${escapeHtml(m)}
+          </button>
+        `).join('');
+        editQuickList.querySelectorAll('.edit-mod-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('editModifierInput').value = btn.textContent.trim();
+          });
+        });
+      }
+    }
+
+    function highlightSelectedMemberButton(selectedName) {
+      document.querySelectorAll('.member-chip').forEach(btn => {
+        if (btn.dataset.member === selectedName) {
+          btn.className = 'member-chip btn-press px-4 py-2 rounded-2xl text-base font-black border-2 transition bg-[#4E7F68] text-white border-[#4E7F68] shadow-xs';
+        } else {
+          btn.className = 'member-chip btn-press px-4 py-2 rounded-2xl text-base font-bold border-2 transition bg-[#FAF8F5] text-[#2D3436] border-[#DDD5C9]';
+        }
       });
     }
 
-    function loadShareTogglePreference() {
-      try {
-        const pref = localStorage.getItem('shared_ledger_include_cfg_in_share');
-        if (pref !== null) {
-          els.includeConfigInShareToggle.checked = pref === 'true';
-        }
-      } catch (e) {}
+    // ------------------------------------------------------------------------
+    // 7. 匯出 Excel 相容 CSV 報表（含完整修改歷程）
+    // ------------------------------------------------------------------------
+    function exportToCsv() {
+      const records = getFilteredRecords();
+      if (records.length === 0) {
+        showToast('目前沒有可以匯出的記帳資料');
+        return;
+      }
+
+      const headers = [
+        '日期',
+        '收支類型',
+        '分類',
+        '金額',
+        '原始記帳人',
+        '備註',
+        '建立時間',
+        '最後修改人',
+        '最後修改時間',
+        '完整修改歷程'
+      ];
+
+      const rows = records.map(r => {
+        const originalRecorder = r.originalRecorder || r.payer || '';
+        const historyArr = Array.isArray(r.history) ? r.history : [];
+        const lastHist = historyArr.length > 0 ? historyArr[historyArr.length - 1] : null;
+        const lastModBy = r.lastModifiedBy || (lastHist ? lastHist.modifiedBy : '');
+        const lastModAt = r.lastModifiedAt ? formatDateTime(r.lastModifiedAt) : (lastHist ? formatDateTime(lastHist.modifiedAt) : '');
+
+        const historyText = historyArr.map((h, i) => {
+          const changeStr = Array.isArray(h.changes) ? h.changes.join('、') : '';
+          return `[第${i + 1}次] ${formatDateTime(h.modifiedAt)} 由「${h.modifiedBy}」修改（${changeStr}）`;
+        }).join(' | ');
+
+        const safeCell = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
+
+        return [
+          r.date,
+          r.type === 'income' ? '收入' : '支出',
+          r.category,
+          r.amount,
+          safeCell(originalRecorder),
+          safeCell(r.note),
+          safeCell(formatDateTime(r.createdAt)),
+          safeCell(lastModBy),
+          safeCell(lastModAt),
+          safeCell(historyText)
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const currentBook = getCurrentBook();
+      const bookName = (currentBook ? currentBook.name : '記帳本').replace(/[\\/:*?"<>|]/g, '_');
+      const fileName = `${bookName}_${getTodayString()}.csv`;
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`已下載報表：${fileName}`);
     }
 
-    // 5. 綁定互動事件與 Modal 控制
+    // ------------------------------------------------------------------------
+    // 8. 互動事件與 Modal 控制
+    // ------------------------------------------------------------------------
     function bindEvents() {
+      // 支出 / 收入切換
       els.typeExpenseBtn.addEventListener('click', () => setFormType('expense'));
       els.typeIncomeBtn.addEventListener('click', () => setFormType('income'));
 
+      // 記帳表單送出
       els.recordForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const amount = parseFloat(els.amountInput.value);
-        if (isNaN(amount) || amount <= 0) {
+        const amt = parseFloat(els.amountInput.value);
+        if (isNaN(amt) || amt <= 0) {
           showToast('請輸入大於 0 的正確金額');
           return;
         }
-
-        const recordData = {
+        addRecord({
           type: els.recordType.value,
-          amount: Math.round(amount * 100) / 100,
+          amount: Math.round(amt * 100) / 100,
           date: els.dateInput.value || getTodayString(),
           category: els.selectedCategory.value,
           payer: els.payerInput.value.trim() || '成員',
           note: els.noteInput.value.trim()
-        };
-
-        addRecord(recordData);
+        });
         els.amountInput.value = '';
         els.noteInput.value = '';
+      });
+
+      // 手動輸入記帳人時同步更新按鈕高亮
+      els.payerInput.addEventListener('input', () => {
+        highlightSelectedMemberButton(els.payerInput.value.trim());
       });
 
       // 篩選與搜尋
       els.monthFilter.addEventListener('change', refreshUI);
       els.categoryFilter.addEventListener('change', refreshUI);
       els.searchInput.addEventListener('input', refreshUI);
+      document.getElementById('exportCsvBtn').addEventListener('click', exportToCsv);
 
-      // 一鍵複製共用連結
-      els.copyLinkBtn.addEventListener('click', () => {
-        const shareUrl = buildShareableUrl();
-        copyTextToClipboard(shareUrl);
-        if (isCloudConnected && els.includeConfigInShareToggle.checked) {
-          showToast('已複製 24 碼加密共用連結（含雲端連線設定）！');
+      // 新增記帳本
+      document.getElementById('openAddBookModalBtn').addEventListener('click', () => {
+        document.getElementById('bookModalMode').value = 'create';
+        document.getElementById('bookNameModalTitle').textContent = '新增記帳本';
+        document.getElementById('bookNameSubmitBtn').textContent = '確定建立';
+        document.getElementById('bookNameInput').value = '';
+        showModal(els.bookNameModal);
+      });
+
+      // 改名目前記帳本
+      document.getElementById('renameCurrentBookBtn').addEventListener('click', () => {
+        const currentBook = getCurrentBook();
+        if (!currentBook) return;
+        document.getElementById('bookModalMode').value = 'rename';
+        document.getElementById('bookNameModalTitle').textContent = '修改記帳本名稱';
+        document.getElementById('bookNameSubmitBtn').textContent = '儲存名稱';
+        document.getElementById('bookNameInput').value = currentBook.name;
+        showModal(els.bookNameModal);
+      });
+
+      // 送出新增/改名帳本表單
+      document.getElementById('bookNameForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('bookNameInput').value.trim();
+        if (!name) return;
+        const mode = document.getElementById('bookModalMode').value;
+
+        if (mode === 'create') {
+          const newId = generateSecureBookId();
+          books.push({ id: newId, name, createdAt: Date.now() });
+          saveBooks();
+          hideModal(els.bookNameModal);
+          switchToBook(newId);
+          showToast(`已建立新記帳本「${name}」`);
         } else {
-          showToast('已複製 24 碼加密帳本連結！');
+          const currentBook = getCurrentBook();
+          if (currentBook) {
+            currentBook.name = name;
+            saveBooks();
+            renderBooksTabs();
+            if (isCloudConnected && firebaseMetaRef) {
+              firebaseMetaRef.update({ name, updatedAt: Date.now() }).catch(() => {});
+            }
+            showToast(`已改名為「${name}」`);
+          }
+          hideModal(els.bookNameModal);
         }
       });
 
-      // 建立新加密帳本按鈕
-      const handleCreateSecureBook = () => {
-        const newKey = generateSecureBookId(GENERATED_KEY_LENGTH);
-        switchToBook(newKey);
-        showToast('已產生全新 24 碼高強度加密帳本！');
-      };
-      els.quickNewSecureBookBtn.addEventListener('click', handleCreateSecureBook);
-      document.getElementById('createNewBookBtn').addEventListener('click', handleCreateSecureBook);
-      document.getElementById('fixWeakKeyBtn').addEventListener('click', handleCreateSecureBook);
-
-      // 匯出 CSV 報表
-      els.exportCsvBtn.addEventListener('click', exportToCsv);
-
-      // 切換帳本 Modal
-      els.switchBookBtn.addEventListener('click', openBookModal);
-      document.getElementById('closeBookModalBtn').addEventListener('click', () => hideModal(els.bookModal));
-      document.getElementById('joinBookBtn').addEventListener('click', () => {
-        const target = document.getElementById('targetBookInput').value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
-        if (!target) {
-          showToast('請輸入有效的英數字帳本金鑰');
+      // 刪除目前記帳本
+      document.getElementById('deleteCurrentBookBtn').addEventListener('click', () => {
+        if (books.length <= 1) {
+          showToast('至少需保留一本記帳本，無法刪除最後一本');
           return;
         }
-        if (target.length < MIN_SECURE_KEY_LENGTH) {
-          showToast(`安全規則要求帳本金鑰至少需 ${MIN_SECURE_KEY_LENGTH} 碼以上`);
-          return;
-        }
-        switchToBook(target);
+        const currentBook = getCurrentBook();
+        document.getElementById('deleteBookTargetName').textContent = currentBook.name;
+        showModal(els.deleteBookModal);
       });
 
-      // 編輯 Modal 控制
-      document.getElementById('closeEditModalBtn').addEventListener('click', () => hideModal(els.editModal));
-      document.getElementById('cancelEditBtn').addEventListener('click', () => hideModal(els.editModal));
+      document.getElementById('confirmDeleteBookBtn').addEventListener('click', () => {
+        const deletedId = currentBookId;
+        books = books.filter(b => b.id !== deletedId);
+        saveBooks();
+        hideModal(els.deleteBookModal);
+        switchToBook(books[0].id);
+        showToast('已從清單刪除該記帳本');
+      });
+
+      // 編輯表單切換類型
       document.getElementById('editTypeExpenseBtn').addEventListener('click', () => setEditFormType('expense'));
       document.getElementById('editTypeIncomeBtn').addEventListener('click', () => setEditFormType('income'));
 
-      els.editForm.addEventListener('submit', (e) => {
+      // 送出編輯修改（含修改歷程）
+      document.getElementById('editForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const id = document.getElementById('editRecordId').value;
-        const amount = parseFloat(document.getElementById('editAmountInput').value);
-        if (isNaN(amount) || amount <= 0) {
+        const amt = parseFloat(document.getElementById('editAmountInput').value);
+        const modifier = document.getElementById('editModifierInput').value.trim();
+        if (!modifier) {
+          showToast('請填寫這次修改的人是誰');
+          return;
+        }
+        if (isNaN(amt) || amt <= 0) {
           showToast('請輸入正確金額');
           return;
         }
-
-        updateRecord(id, {
+        updateRecordWithHistory(id, {
           type: document.getElementById('editRecordType').value,
-          amount: Math.round(amount * 100) / 100,
+          amount: Math.round(amt * 100) / 100,
           date: document.getElementById('editDateInput').value,
           category: document.getElementById('editCategorySelect').value,
-          payer: document.getElementById('editPayerInput').value.trim() || '成員',
           note: document.getElementById('editNoteInput').value.trim()
-        });
+        }, modifier);
         hideModal(els.editModal);
       });
 
-      // 刪除確認 Modal 控制
-      document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
-        pendingDeleteId = null;
-        hideModal(els.deleteConfirmModal);
-      });
-      document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
-        if (pendingDeleteId) {
-          deleteRecord(pendingDeleteId);
-          pendingDeleteId = null;
+      // 確認刪除單筆紀錄
+      document.getElementById('confirmDeleteRecordBtn').addEventListener('click', () => {
+        if (pendingDeleteRecordId) {
+          deleteRecord(pendingDeleteRecordId);
+          pendingDeleteRecordId = null;
         }
-        hideModal(els.deleteConfirmModal);
+        hideModal(els.deleteRecordModal);
       });
 
-      // Firebase 雲端設定 Modal 控制
-      const openCloudModal = () => {
-        const saved = localStorage.getItem('shared_ledger_firebase_config') || '';
+      // 複製共用連結
+      document.getElementById('copyShareLinkBtn').addEventListener('click', () => {
+        const shareUrl = buildShareableUrl();
+        copyTextToClipboard(shareUrl);
+        showToast('已複製共用連結！可直接貼到 LINE 群組');
+      });
+
+      // 雲端設定視窗
+      document.getElementById('openCloudSettingsBtn').addEventListener('click', () => {
+        const saved = localStorage.getItem(STORAGE_KEYS.FIREBASE_CFG) || '';
         document.getElementById('firebaseConfigInput').value = saved;
         if (saved) {
           try {
@@ -1334,66 +1505,58 @@
             document.getElementById('fieldDatabaseURL').value = parsed.databaseURL || '';
             document.getElementById('fieldApiKey').value = parsed.apiKey || '';
             document.getElementById('fieldProjectId').value = parsed.projectId || '';
-            document.getElementById('fieldAuthDomain').value = parsed.authDomain || '';
           } catch (e) {}
         }
-        showModal(els.firebaseSetupModal);
-      };
+        showModal(els.cloudSettingsModal);
+      });
 
-      document.getElementById('openFirebaseSetupBtn').addEventListener('click', openCloudModal);
-      document.getElementById('headerCloudSetupBtn').addEventListener('click', openCloudModal);
-      document.getElementById('closeFirebaseModalBtn').addEventListener('click', () => hideModal(els.firebaseSetupModal));
-      document.getElementById('cancelFirebaseBtn').addEventListener('click', () => hideModal(els.firebaseSetupModal));
-
-      // 一鍵複製 Firebase Security Rules
       document.getElementById('copySecurityRulesBtn').addEventListener('click', () => {
-        const rulesText = document.getElementById('securityRulesCode').textContent;
-        copyTextToClipboard(rulesText);
-        showToast('已複製 Firebase 安全規則！請貼上至 Rules 分頁並發布');
+        copyTextToClipboard(document.getElementById('securityRulesCode').textContent);
+        showToast('已複製安全規則！');
       });
 
-      // 設定輸入分頁切換 (貼上 JSON / 逐欄輸入)
-      const tabPasteJsonBtn = document.getElementById('tabPasteJsonBtn');
-      const tabFieldsBtn = document.getElementById('tabFieldsBtn');
-      const jsonPastePanel = document.getElementById('jsonPastePanel');
-      const fieldsInputPanel = document.getElementById('fieldsInputPanel');
+      const tabPaste = document.getElementById('tabPasteJsonBtn');
+      const tabFields = document.getElementById('tabFieldsBtn');
+      const panelPaste = document.getElementById('jsonPastePanel');
+      const panelFields = document.getElementById('fieldsInputPanel');
 
-      tabPasteJsonBtn.addEventListener('click', () => {
-        tabPasteJsonBtn.className = 'px-2.5 py-1 rounded-md bg-white text-gray-900 shadow-2xs';
-        tabFieldsBtn.className = 'px-2.5 py-1 rounded-md text-gray-600';
-        jsonPastePanel.classList.remove('hidden');
-        fieldsInputPanel.classList.add('hidden');
+      tabPaste.addEventListener('click', () => {
+        tabPaste.className = 'px-3 py-1 rounded-lg bg-white text-[#2D3436] shadow-xs';
+        tabFields.className = 'px-3 py-1 rounded-lg text-gray-600';
+        panelPaste.classList.remove('hidden');
+        panelFields.classList.add('hidden');
+      });
+      tabFields.addEventListener('click', () => {
+        tabFields.className = 'px-3 py-1 rounded-lg bg-white text-[#2D3436] shadow-xs';
+        tabPaste.className = 'px-3 py-1 rounded-lg text-gray-600';
+        panelFields.classList.remove('hidden');
+        panelPaste.classList.add('hidden');
       });
 
-      tabFieldsBtn.addEventListener('click', () => {
-        tabFieldsBtn.className = 'px-2.5 py-1 rounded-md bg-white text-gray-900 shadow-2xs';
-        tabPasteJsonBtn.className = 'px-2.5 py-1 rounded-md text-gray-600';
-        fieldsInputPanel.classList.remove('hidden');
-        jsonPastePanel.classList.add('hidden');
-      });
-
-      // 儲存分享開關偏好
       els.includeConfigInShareToggle.addEventListener('change', () => {
-        localStorage.setItem('shared_ledger_include_cfg_in_share', String(els.includeConfigInShareToggle.checked));
+        localStorage.setItem(STORAGE_KEYS.INCLUDE_CFG_SHARE, String(els.includeConfigInShareToggle.checked));
       });
 
-      // 儲存 Firebase 設定
       document.getElementById('saveFirebaseConfigBtn').addEventListener('click', saveFirebaseConfig);
       document.getElementById('clearFirebaseConfigBtn').addEventListener('click', () => {
-        localStorage.removeItem('shared_ledger_firebase_config');
-        showToast('已清除雲端設定，正在重新載入...');
-        setTimeout(() => window.location.reload(), 700);
+        localStorage.removeItem(STORAGE_KEYS.FIREBASE_CFG);
+        showToast('已切回離線模式，重新載入中...');
+        setTimeout(() => window.location.reload(), 600);
       });
     }
 
     function setFormType(type) {
       els.recordType.value = type;
       if (type === 'expense') {
-        els.typeExpenseBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-bold transition bg-[#F5DCDC] text-rose-950 shadow-2xs';
-        els.typeIncomeBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-bold transition text-gray-600 hover:text-gray-900';
+        els.typeExpenseBtn.className = 'px-5 py-2 rounded-xl text-base font-black transition bg-[#B85252] text-white shadow-xs';
+        els.typeIncomeBtn.className = 'px-5 py-2 rounded-xl text-base font-bold transition text-[#5A6266]';
+        els.submitRecordBtn.className = 'btn-press w-full py-4 rounded-2xl text-xl font-black text-white bg-[#B85252] hover:bg-[#A14444] shadow-md flex items-center justify-center gap-2 transition';
+        els.submitRecordBtn.innerHTML = '<i class="fa-solid fa-circle-plus text-2xl"></i><span>儲存這筆支出</span>';
       } else {
-        els.typeIncomeBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-bold transition bg-[#E5EEF7] text-blue-950 shadow-2xs';
-        els.typeExpenseBtn.className = 'px-4 py-1.5 rounded-xl text-sm font-bold transition text-gray-600 hover:text-gray-900';
+        els.typeIncomeBtn.className = 'px-5 py-2 rounded-xl text-base font-black transition bg-[#4E7F68] text-white shadow-xs';
+        els.typeExpenseBtn.className = 'px-5 py-2 rounded-xl text-base font-bold transition text-[#5A6266]';
+        els.submitRecordBtn.className = 'btn-press w-full py-4 rounded-2xl text-xl font-black text-white bg-[#4E7F68] hover:bg-[#3F6955] shadow-md flex items-center justify-center gap-2 transition';
+        els.submitRecordBtn.innerHTML = '<i class="fa-solid fa-circle-plus text-2xl"></i><span>儲存這筆收入</span>';
       }
     }
 
@@ -1402,159 +1565,141 @@
       const expBtn = document.getElementById('editTypeExpenseBtn');
       const incBtn = document.getElementById('editTypeIncomeBtn');
       if (type === 'expense') {
-        expBtn.className = 'py-1.5 rounded-lg text-sm font-bold transition bg-[#F5DCDC] text-rose-950 shadow-2xs';
-        incBtn.className = 'py-1.5 rounded-lg text-sm font-bold transition text-gray-600';
+        expBtn.className = 'py-2 rounded-xl text-base font-black transition bg-[#B85252] text-white';
+        incBtn.className = 'py-2 rounded-xl text-base font-bold transition text-[#5A6266]';
       } else {
-        incBtn.className = 'py-1.5 rounded-lg text-sm font-bold transition bg-[#E5EEF7] text-blue-950 shadow-2xs';
-        expBtn.className = 'py-1.5 rounded-lg text-sm font-bold transition text-gray-600';
+        incBtn.className = 'py-2 rounded-xl text-base font-black transition bg-[#4E7F68] text-white';
+        expBtn.className = 'py-2 rounded-xl text-base font-bold transition text-[#5A6266]';
       }
     }
 
     window.openEditModal = function(id) {
-      const record = allRecords.find(r => r.id === id);
-      if (!record) return;
-
-      document.getElementById('editRecordId').value = record.id;
-      setEditFormType(record.type || 'expense');
-      document.getElementById('editAmountInput').value = record.amount;
-      document.getElementById('editDateInput').value = record.date;
-      document.getElementById('editCategorySelect').value = record.category;
-      document.getElementById('editPayerInput').value = record.payer || '';
-      document.getElementById('editNoteInput').value = record.note || '';
-
+      const r = allRecords.find(item => item.id === id);
+      if (!r) return;
+      document.getElementById('editRecordId').value = r.id;
+      setEditFormType(r.type || 'expense');
+      document.getElementById('editAmountInput').value = r.amount;
+      document.getElementById('editDateInput').value = r.date;
+      document.getElementById('editCategorySelect').value = r.category;
+      document.getElementById('editNoteInput').value = r.note || '';
+      document.getElementById('editModifierInput').value = localStorage.getItem(STORAGE_KEYS.LAST_PAYER) || DEFAULT_MEMBERS[0];
       showModal(els.editModal);
     };
 
-    window.promptDeleteRecord = function(id) {
-      pendingDeleteId = id;
-      showModal(els.deleteConfirmModal);
+    window.openHistoryModal = function(id) {
+      const r = allRecords.find(item => item.id === id);
+      if (!r) return;
+      const body = document.getElementById('historyModalBody');
+      const original = r.originalRecorder || r.payer || '未知';
+      const historyArr = Array.isArray(r.history) ? r.history : [];
+
+      body.innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-[#EEF5F1] border border-[#D4E4DC]">
+          <div class="font-black text-[#2E5442]">原始建立資料</div>
+          <div class="mt-1">建立人：<strong>${escapeHtml(original)}</strong></div>
+          <div>建立時間：${escapeHtml(formatDateTime(r.createdAt) || '未記錄')}</div>
+        </div>
+        ${historyArr.map((h, idx) => `
+          <div class="p-3.5 rounded-2xl bg-[#FFF8E7] border border-[#EEDAB0] space-y-1">
+            <div class="font-black text-[#6B511B]">第 ${idx + 1} 次修改（由「${escapeHtml(h.modifiedBy)}」修改）</div>
+            <div class="text-sm text-[#6B511B]">時間：${escapeHtml(formatDateTime(h.modifiedAt))}</div>
+            <ul class="list-disc pl-5 pt-1 space-y-0.5 text-[#2D3436] font-medium">
+              ${(h.changes || []).map(c => `<li>${escapeHtml(c)}</li>`).join('')}
+            </ul>
+          </div>
+        `).join('')}
+      `;
+      showModal(els.historyModal);
     };
 
-    function openBookModal() {
-      document.getElementById('targetBookInput').value = '';
-      const recentSection = document.getElementById('recentBooksSection');
-      const recentList = document.getElementById('recentBooksList');
+    window.promptDeleteRecord = function(id) {
+      pendingDeleteRecordId = id;
+      showModal(els.deleteRecordModal);
+    };
 
+    // Firebase 分享設定編解碼
+    function extractFirebaseConfigFromUrlHash() {
       try {
-        const recent = JSON.parse(localStorage.getItem('shared_ledger_recent_books') || '[]');
-        if (recent.length > 0) {
-          recentSection.classList.remove('hidden');
-          recentList.innerHTML = recent.map(code => `
-            <button type="button" onclick="switchToBook('${code}')"
-              class="w-full text-left px-3 py-2 rounded-xl text-xs font-mono font-bold border transition flex items-center justify-between ${
-                code === currentBookId
-                  ? 'bg-indigo-600 text-white border-indigo-600'
-                  : 'bg-gray-50 text-gray-800 border-gray-200 hover:bg-indigo-50'
-              }">
-              <span class="truncate">${code}</span>
-              <span class="shrink-0 ml-2 text-[10px] px-1.5 py-0.5 rounded ${code === currentBookId ? 'bg-indigo-500 text-white' : 'bg-gray-200 text-gray-700'}">
-                ${code.length}碼 ${code === currentBookId ? '· 目前' : ''}
-              </span>
-            </button>
-          `).join('');
-        } else {
-          recentSection.classList.add('hidden');
+        const hash = window.location.hash;
+        if (!hash || !hash.includes('cfg=')) return;
+        const encoded = new URLSearchParams(hash.substring(1)).get('cfg');
+        if (!encoded) return;
+        const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonStr = decodeURIComponent(escape(atob(base64)));
+        const parsed = JSON.parse(jsonStr);
+        if (parsed && parsed.databaseURL && parsed.apiKey) {
+          localStorage.setItem(STORAGE_KEYS.FIREBASE_CFG, JSON.stringify(parsed));
+          const clean = new URL(window.location.href);
+          clean.hash = '';
+          window.history.replaceState({}, '', clean.toString());
         }
       } catch (e) {}
-
-      showModal(els.bookModal);
     }
 
-    window.switchToBook = function(bookId) {
-      if (firebaseEntriesRef) {
-        firebaseEntriesRef.off();
+    function buildShareableUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('book', currentBookId);
+      url.hash = '';
+      if (isCloudConnected && activeFirebaseConfig && els.includeConfigInShareToggle.checked) {
+        try {
+          const minimal = {
+            apiKey: activeFirebaseConfig.apiKey,
+            authDomain: activeFirebaseConfig.authDomain || '',
+            databaseURL: activeFirebaseConfig.databaseURL,
+            projectId: activeFirebaseConfig.projectId || ''
+          };
+          const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(minimal))))
+            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+          url.hash = `cfg=${b64}`;
+        } catch (e) {}
       }
-      setCurrentBookState(bookId);
-      updateUrlBookParam(bookId);
-      hideModal(els.bookModal);
-      initStorageEngine();
-    };
+      return url.toString();
+    }
+
+    function loadShareTogglePreference() {
+      const pref = localStorage.getItem(STORAGE_KEYS.INCLUDE_CFG_SHARE);
+      if (pref !== null) els.includeConfigInShareToggle.checked = pref === 'true';
+    }
 
     function saveFirebaseConfig() {
-      const isFieldsMode = !document.getElementById('fieldsInputPanel').classList.contains('hidden');
+      const isFields = !document.getElementById('fieldsInputPanel').classList.contains('hidden');
       let parsed = null;
 
-      if (isFieldsMode) {
+      if (isFields) {
         const databaseURL = document.getElementById('fieldDatabaseURL').value.trim();
         const apiKey = document.getElementById('fieldApiKey').value.trim();
         const projectId = document.getElementById('fieldProjectId').value.trim();
-        const authDomain = document.getElementById('fieldAuthDomain').value.trim();
-
         if (!databaseURL || !apiKey) {
           showToast('請至少填寫 databaseURL 與 apiKey');
           return;
         }
-        parsed = { databaseURL, apiKey, projectId, authDomain };
+        parsed = { databaseURL, apiKey, projectId };
       } else {
         const raw = document.getElementById('firebaseConfigInput').value.trim();
-        if (!raw) {
-          showToast('請貼上 Firebase 設定內容');
-          return;
-        }
         try {
-          if (raw.startsWith('{')) {
-            parsed = Function('"use strict";return (' + raw + ')')();
-          } else {
-            const match = raw.match(/\{[\s\S]*\}/);
-            if (match) {
-              parsed = Function('"use strict";return (' + match[0] + ')')();
-            }
-          }
-        } catch (err) {
-          showToast('格式解析失敗，請確認括號與引號完整');
+          const match = raw.match(/\{[\s\S]*\}/);
+          if (match) parsed = Function('"use strict";return (' + match[0] + ')')();
+        } catch (e) {
+          showToast('格式解析失敗，請確認大括號與引號完整');
           return;
         }
       }
 
       if (!parsed || !parsed.databaseURL) {
-        showToast('設定中缺少 databaseURL，請確認已建立 Realtime Database');
+        showToast('缺少 databaseURL，請檢查設定內容');
         return;
       }
 
-      localStorage.setItem('shared_ledger_firebase_config', JSON.stringify(parsed));
-      localStorage.setItem('shared_ledger_include_cfg_in_share', String(els.includeConfigInShareToggle.checked));
-      hideModal(els.firebaseSetupModal);
-      showToast('設定已儲存，正在連線雲端資料庫...');
+      localStorage.setItem(STORAGE_KEYS.FIREBASE_CFG, JSON.stringify(parsed));
+      localStorage.setItem(STORAGE_KEYS.INCLUDE_CFG_SHARE, String(els.includeConfigInShareToggle.checked));
+      hideModal(els.cloudSettingsModal);
+      showToast('設定已儲存，正在連線雲端...');
       setTimeout(() => window.location.reload(), 600);
     }
 
-    // 6. 匯出 CSV 報表 (UTF-8 BOM)
-    function exportToCsv() {
-      const records = getFilteredRecords();
-      if (records.length === 0) {
-        showToast('目前沒有可匯出的資料');
-        return;
-      }
-
-      const headers = ['日期', '類型', '分類', '金額', '記帳人', '備註'];
-      const rows = records.map(r => [
-        r.date,
-        r.type === 'income' ? '收入' : '支出',
-        r.category,
-        r.amount,
-        `"${(r.payer || '').replace(/"/g, '""')}"`,
-        `"${(r.note || '').replace(/"/g, '""')}"`
-      ]);
-
-      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-
-      const link = document.createElement('a');
-      const filterLabel = els.monthFilter.value === 'ALL' ? '全部' : els.monthFilter.value;
-      link.setAttribute('href', url);
-      link.setAttribute('download', `共同記帳本_${currentBookId.slice(0, 8)}_${filterLabel}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-
-      showToast('已下載 CSV 報表檔案！');
-    }
-
-    // 7. 工具函式
+    // 工具函式
     function formatCurrency(num) {
-      return '$' + num.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
+      return '$' + Number(num || 0).toLocaleString('zh-TW', { maximumFractionDigits: 2 });
     }
 
     function escapeHtml(str) {
@@ -1568,38 +1713,32 @@
     }
 
     function copyTextToClipboard(text) {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.left = '-9999px';
-      textarea.setAttribute('readonly', '');
-      document.body.appendChild(textarea);
-      textarea.select();
-      textarea.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-      } catch (err) {
-        console.warn('複製失敗:', err);
-      }
-      document.body.removeChild(textarea);
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
     }
 
-    function showModal(modalEl) {
-      modalEl.classList.remove('hidden');
-      modalEl.classList.add('flex');
-    }
+    window.showModal = function(el) {
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    };
 
-    function hideModal(modalEl) {
-      modalEl.classList.add('hidden');
-      modalEl.classList.remove('flex');
-    }
+    window.hideModal = function(el) {
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    };
 
     let toastTimer = null;
     function showToast(msg) {
       els.toastText.textContent = msg;
       els.toast.classList.remove('opacity-0', 'translate-y-2');
       els.toast.classList.add('opacity-100', 'translate-y-0');
-
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         els.toast.classList.add('opacity-0', 'translate-y-2');
